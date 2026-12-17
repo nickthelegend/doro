@@ -381,6 +381,13 @@ app.post('/api/events', async (c) => {
   return c.json({ event: publicEvent(e), adminToken: e.admin_token, doorToken: e.door_token }, 201);
 });
 
+app.get('/api/events', (c) => {
+  const rows = db
+    .prepare("SELECT * FROM events WHERE name NOT LIKE 'e2e %' ORDER BY created_at DESC LIMIT 12")
+    .all() as unknown as EventRow[];
+  return c.json({ events: rows.map(publicEvent) });
+});
+
 app.get('/api/events/:id', (c) => c.json(publicEvent(eventOf(c.req.param('id')))));
 
 app.get('/api/events/:id/sales', (c) => {

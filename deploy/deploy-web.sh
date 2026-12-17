@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+# Build the PWA locally and ship it to Vercel as a prebuilt static deployment (Build Output API v3).
+# COOP/COEP go only on /e/* and /wallet (the browser Fiber node needs SharedArrayBuffer there).
+set -euo pipefail
+cd "$(dirname "$0")/../packages/web"
+export VITE_DORO_API=${VITE_DORO_API:-https://doro.201-18-198-162.sslip.io}
+pnpm exec tsc -p .
+pnpm exec vite build
+rm -rf .vercel/output && mkdir -p .vercel/output
+cp -R dist .vercel/output/static
+cp ../../deploy/vercel-config.json .vercel/output/config.json
+[ -f .vercel/project.json ] || vercel link --yes --project doro-fiber >/dev/null
+vercel deploy --prebuilt --prod --yes 2>&1 | tail -3
