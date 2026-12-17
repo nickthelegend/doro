@@ -13,10 +13,12 @@
     "test": "pnpm --filter @doro/core test",
     "e2e": "tsx scripts/e2e.ts",
     "dev:web": "pnpm --filter @doro/web dev",
-    "dev:api": "pnpm --filter @doro/api dev"
+    "dev:api": "pnpm --filter @doro/api dev",
+    "door-offline": "tsx scripts/door-offline.ts"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",
+    "playwright-core": "^1.66.0",
     "tsx": "^4.23.16",
     "typescript": "^7.0.2"
   }

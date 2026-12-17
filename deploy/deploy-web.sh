@@ -11,3 +11,10 @@ cp -R dist .vercel/output/static
 cp ../../deploy/vercel-config.json .vercel/output/config.json
 [ -f .vercel/project.json ] || vercel link --yes --project doro-fiber >/dev/null
 vercel deploy --prebuilt --prod --yes 2>&1 | grep -E "Production|Aliased|rror" | tail -3
+# Vercel compresses on first request; the ~16 MB browser-node chunk takes ~50 s cold and ~5 s once the edge has it.
+# Warm the edge cache for brotli and gzip so the first visitor doesn't pay that.
+for f in dist/assets/fiber-*.js; do
+  for enc in br gzip; do
+    curl -s -o /dev/null -w "warm $(basename "$f") $enc %{time_total}s\n" -H "Accept-Encoding: $enc" "https://doro-fiber.vercel.app/assets/$(basename "$f")"
+  done
+done

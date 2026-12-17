@@ -1,0 +1,51 @@
+{
+  "at": "2026-12-17T06:54:23.340Z",
+  "web": "https://doro-fiber.vercel.app",
+  "api": "https://doro.201-18-198-162.sslip.io",
+  "event": "37sb6y4a",
+  "paymentHash": "0xb7f6e5bfa320be62db233b2073d1f2706e94e21687f0125fd19f630f9b32572b",
+  "fiberLatencyMs": 975,
+  "feeShannons": "500000",
+  "steps": [
+    {
+      "step": "door loads and verifies the signed manifest while online",
+      "ok": true,
+      "detail": "37sb6y4a"
+    },
+    {
+      "step": "service worker controls /door",
+      "ok": true
+    },
+    {
+      "step": "with the network off, /door reloads from the service worker with the manifest",
+      "ok": true,
+      "detail": "navigator.onLine=false"
+    },
+    {
+      "step": "seat paid over Fiber after the door went offline",
+      "ok": true,
+      "detail": "0xb7f6e5bfa320be62db233b2073d1f2706e94e21687f0125fd19f630f9b32572b in 975 ms"
+    },
+    {
+      "step": "offline door admits the fresh ticket",
+      "ok": true,
+      "detail": "ADMIT Seat 1 · gate A Seat 1 · gate A · paid over Fiber."
+    },
+    {
+      "step": "offline door refuses the re-scan",
+      "ok": true,
+      "detail": "REFUSED Already used at 10:54 Seat 1 came in at 10:54 through gate A."
+    },
+    {
+      "step": "offline door refuses a 30 s old code (screenshot)",
+      "ok": true,
+      "detail": "REFUSED Code expired Signed 30 s ago (limit 20 s). A screenshot or a forwarded code?"
+    },
+    {
+      "step": "back online, sync uploads the used list; organiser sees it",
+      "ok": true,
+      "detail": "{\"admitted\":1,\"refused\":2,\"scans\":[{\"id\":28,\"event_id\":\"37sb6y4a\",\"device_id\":\"door-c25ad2\",\"gate\":\"A\",\"payment_hash\":\"0xb7f6e5bfa320be62db233b2073d1f2706e94e21687f0125fd19f630f9b32572b\",\"seat\":1,\"code\":\"expired\",\"at\":1797490462962,\"synced_at\":1797490463161},{\"id\":29,\"event_id\":\"37sb6y4a\",\"device_id\":\"door-c25ad2\",\"gate\":\"A\",\"payment_hash\":\"0xb7f6e5bfa320be62db233b2073d1f2706e94e21687f0125fd19f630f9b32572b\",\"seat\":1,\"code\":\"already_used\",\"at\":1797490462829,\"synced_at\":1797490463161},{\"id\":30,\"event_id\":\"37sb6y4a\",\"device_id\":\"door-c25ad2\",\"gate\":\"A\",\"payment_hash\":\"0xb7f6e5bfa320be62db233b2073d1f2706e94e21687f0125fd19f630f9b32572b\",\"seat\":1,\"code\":\"admit\",\"at\":1797490462508,\"synced_at\":1797490463161}]}"
+    }
+  ],
+  "screenshots": "runs/door-offline-2026-12-17T06-54-11-172Z"
+}
