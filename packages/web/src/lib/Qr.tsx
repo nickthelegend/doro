@@ -10,5 +10,5 @@ export function Qr({ text, size = 280, ecc = 'L' }: { text: string; size?: numbe
       live = false;
     };
   }, [text, ecc]);
-  return <div className="qr" style={{ width: size, maxWidth: '100%' }} dangerouslySetInnerHTML={{ __html: svg }} />;
+  return <div className="qr" data-code={text} style={{ width: size, maxWidth: '100%' }} dangerouslySetInnerHTML={{ __html: svg }} />;
 }

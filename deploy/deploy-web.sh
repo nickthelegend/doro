@@ -10,4 +10,4 @@ rm -rf .vercel/output && mkdir -p .vercel/output
 cp -R dist .vercel/output/static
 cp ../../deploy/vercel-config.json .vercel/output/config.json
 [ -f .vercel/project.json ] || vercel link --yes --project doro-fiber >/dev/null
-vercel deploy --prebuilt --prod --yes 2>&1 | tail -3
+vercel deploy --prebuilt --prod --yes 2>&1 | grep -E "Production|Aliased|rror" | tail -3

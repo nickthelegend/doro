@@ -252,7 +252,13 @@ p {
   color: var(--ink);
   border-color: var(--line);
 }
-.dark .btn.ghost {
+.dark .btn.ghost,
+.door-shell .btn.ghost {
+  color: var(--paper);
+  border-color: var(--line-dark);
+}
+.door-shell textarea {
+  background: var(--ink-2);
   color: var(--paper);
   border-color: var(--line-dark);
 }
