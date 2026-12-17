@@ -59,7 +59,7 @@ Nick: product, design and engineering.
 
 ## Video demo
 
-TBD
+**NICK**: external link to the film. The submission cut is `marketing/doro-film/doro-film-v2.mp4` (2:56, live takes from Dec 17). Upload it to Drive or YouTube and paste the link here.
 
 ## Technical breakdown (including how it uses Fiber)
 
