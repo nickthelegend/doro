@@ -1,0 +1,118 @@
+{
+  "startedAt": "2026-12-17T08:08:03.069Z",
+  "finishedAt": "2026-12-17T08:08:06.353Z",
+  "pass": true,
+  "api": "https://doro.201-18-198-162.sslip.io",
+  "apiVersion": "9822131",
+  "network": "CKB testnet (Fibt), fnn v0.10.1, one hop through the public node bottle",
+  "organiser": {
+    "fiberNode": "02bc2c6121e3cb014181d2bad775d67530314b7ad3a6f4270a27062b5a6d626f2d",
+    "signingKey": "36bc6c89f213f13bb65ff3c2b7705fda114e363f4450bd88874a282a9d7cffc6",
+    "fingerprint": "6f29-2072-2ddf"
+  },
+  "demoBuyerNode": "03bf9f6a4c84cbbc119467c77645d99f65c65fdb0956cf4e14076668ec115d771f",
+  "event": {
+    "id": "nj7z5w5a",
+    "name": "e2e 2026-12-17T08:08:03",
+    "gates": [
+      "A",
+      "B"
+    ],
+    "manifestSeats": 3,
+    "manifestSig": "f68578291514682df442c325e729271c6787be71924f3ac2b40f8cec393d846b15572e3021b19ab24c0c988c021f2be44dbe0b072e34b32c017cc31eb6f55301"
+  },
+  "buyerKey": {
+    "pub": "03c5c2bb0fa8464b1eebb4ae3684dfb07d0e1e3de534674ae2d52aafe5efa08714",
+    "extractable": false
+  },
+  "payment": {
+    "paymentHash": "0xe3a61d02557de8420132bc3cde746018b90de52e0ed428054646a99c4343de85",
+    "amountCkb": 5,
+    "seat": 1,
+    "gate": "A",
+    "status": "Success",
+    "preimageMatchesHash": true,
+    "feeShannons": "500000",
+    "route": [
+      "doro-demo-buyer",
+      "bottle (public testnet node)",
+      "doro-organiser"
+    ],
+    "nodeSendToSuccessMs": 979,
+    "apiPayRoundTripMs": 1372,
+    "reserveMs": 63,
+    "reserveToTicketMs": 1436
+  },
+  "unpaidReservation": {
+    "paymentHash": "0xfa3788e657db86ee7ca143dc2d7138ce253b4c186bc93ca0f95a716a35af990c",
+    "seat": 2
+  },
+  "door": [
+    {
+      "case": "unpaid refused",
+      "expected": "not_paid",
+      "got": "not_paid",
+      "title": "Not paid",
+      "reason": "No payment proof: the preimage does not open this payment hash.",
+      "pass": true,
+      "verifyMs": 0.27,
+      "qrChars": 336
+    },
+    {
+      "case": "stale signature refused (25 s old screenshot)",
+      "expected": "expired",
+      "got": "expired",
+      "title": "Code expired",
+      "reason": "Signed 25 s ago (limit 20 s). A screenshot or a forwarded code?",
+      "pass": true,
+      "verifyMs": 3.07,
+      "qrChars": 336
+    },
+    {
+      "case": "wrong key refused (forwarded code re-signed by another phone)",
+      "expected": "not_your_ticket",
+      "got": "not_your_ticket",
+      "title": "Not your ticket",
+      "reason": "The code was not signed by the key this ticket was sold to.",
+      "pass": true,
+      "verifyMs": 2.31,
+      "qrChars": 336
+    },
+    {
+      "case": "wrong gate refused",
+      "expected": "wrong_gate",
+      "got": "wrong_gate",
+      "title": "Wrong gate",
+      "reason": "This is gate B. This ticket enters at gate A.",
+      "pass": true,
+      "verifyMs": 1.07,
+      "qrChars": 336
+    },
+    {
+      "case": "valid ticket admitted",
+      "expected": "admit",
+      "got": "admit",
+      "title": "Admit",
+      "reason": "Seat 1 · gate A · paid over Fiber.",
+      "pass": true,
+      "verifyMs": 2.64,
+      "qrChars": 336
+    },
+    {
+      "case": "re-scan refused",
+      "expected": "already_used",
+      "got": "already_used",
+      "title": "Already used at 12:08",
+      "reason": "Seat 1 came in at 12:08 through gate A.",
+      "pass": true,
+      "verifyMs": 2.35,
+      "qrChars": 336
+    }
+  ],
+  "doorSync": {
+    "stored": 6,
+    "received": 6,
+    "admitted": 1,
+    "refused": 5
+  }
+}
