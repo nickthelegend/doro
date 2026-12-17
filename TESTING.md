@@ -124,6 +124,6 @@ This was done in a Chromium browser pane against the production URLs.
 
 ## Not covered by automation
 
-- **The live camera.** The headless browser and the browser pane have no camera. The door's camera path uses the same `qr-scanner` library as "Scan a photo", and `e2e:browser` covers that path with a picture of the real on-screen QR. A real phone camera at a real door is part of the film.
+- **The live camera.** The headless browser and the browser pane have no camera. The door's camera path uses the same `qr-scanner` library as "Scan a photo", and `e2e:browser` covers that path with a picture of the real on-screen QR. The film feeds the door's real camera path (getUserMedia + qr-scanner) from Chrome's fake-camera input and says so on screen; a real phone camera at a real door has not been filmed yet.
 - **Two door phones at two gates.** That case is covered by unit tests (`wrong_gate`, `seat_used`), not by two devices.
 - **Mainnet.** Doro is testnet only.

@@ -303,8 +303,8 @@ export function Home() {
             <ul>
               <li>Two doors that are both offline can't see each other's scans, so each seat is assigned to one gate and the other gate refuses it.</li>
               <li>
-                The organiser picks each seat's preimage when it creates the invoice, so the organiser could mint a ticket for itself. Buyers trust the
-                organiser for that, as with any ticket seller.
+                The organiser makes every seat's preimages when it creates the event, so the organiser could mint a ticket for itself. Buyers trust the
+                organiser for that, as with any ticket seller. In this demo, the Doro server is the organiser for every event.
               </li>
               <li>
                 Offline scanning already exists (pretixSCAN and others). Doro's difference is that the ticket is the Fiber payment itself and is bound to a

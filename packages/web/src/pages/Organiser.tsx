@@ -95,7 +95,7 @@ function CreateEvent() {
             </label>
           </div>
           <p className="note">
-            Each seat gets three Fiber payment hashes up front (sha256 of secrets only the organiser node holds). The door manifest commits to them, so a
+            Each seat gets three Fiber payment hashes up front (sha256 of secrets the organiser keeps; in this demo the Doro server stores them). The door manifest commits to them, so a
             door loaded before the sale still knows every ticket. Testnet prices are capped at 10 CKB: the public node gives each channel about 150 CKB of
             inbound room.
           </p>
