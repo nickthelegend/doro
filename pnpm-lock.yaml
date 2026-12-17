@@ -70,10 +70,10 @@ importers:
       '@doro/core':
         specifier: workspace:*
         version: link:../core
-      '@fontsource/fragment-mono':
+      '@fontsource-variable/work-sans':
         specifier: ^5.3.1
         version: 5.3.1
-      '@fontsource/gabarito':
+      '@fontsource/monaspace-neon':
         specifier: ^5.3.1
         version: 5.3.1
       '@nervosnetwork/fiber-js':
@@ -788,11 +788,11 @@ packages:
     cpu: [x64]
     os: [win32]
 
-  '@fontsource/fragment-mono@5.3.1':
-    resolution: {integrity: sha512-qTMz0MoKqmYmqAEetMdeLjVjqG82Kn8h6kEIXdhU7YWzdWuPjSatB0/JjPztmCyovPFU6+un4JRa379HV1dzdQ==}
+  '@fontsource-variable/work-sans@5.3.1':
+    resolution: {integrity: sha512-ay4oQBEKhSsNNqWHULyZbhRRuhLAHypibz/sKpCLN9gGM9x4zWCsbx59FUlQ60aqI+VrSwGabEJXxPZ67btXyQ==}
 
-  '@fontsource/gabarito@5.3.1':
-    resolution: {integrity: sha512-W5S9d3eus/4yEyMyR0LIbcgTlSSAC09UmLNQoMntZL48c88l+elu+hFqirD/CnGXSBKkqcGTTbLGTakdaOK4mQ==}
+  '@fontsource/monaspace-neon@5.3.1':
+    resolution: {integrity: sha512-hAXa4sNc/E7x211xPB1TaOGUn15CTzGH4aLa2Q0KpnjLRHqxZEZHXaXoRthcLAlVCb/gdQcKbcvRdTWhSz2fmw==}
 
   '@hono/node-server@2.1.13':
     resolution: {integrity: sha512-/GunSCimhJKMmv3jREzs5qk1DlWxjETtyxlqsQBSEsG7LUUeVpD2VEwrDsCqU4jdedRodnhJpOHW/64iugnQiw==}
@@ -3268,9 +3268,9 @@ snapshots:
   '@esbuild/win32-x64@0.28.2':
     optional: true
 
-  '@fontsource/fragment-mono@5.3.1': {}
+  '@fontsource-variable/work-sans@5.3.1': {}
 
-  '@fontsource/gabarito@5.3.1': {}
+  '@fontsource/monaspace-neon@5.3.1': {}
 
   '@hono/node-server@2.1.13(hono@5.0.3)':
     dependencies:

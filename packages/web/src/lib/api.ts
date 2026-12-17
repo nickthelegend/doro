@@ -92,6 +92,7 @@ export interface NodeHealth {
   ok: boolean;
   pubkey?: string;
   name?: string;
+  version?: string;
   error?: string;
   channels?: { peer: string; state: string; outpoint: string | null; localCkb: number; remoteCkb: number }[];
 }
