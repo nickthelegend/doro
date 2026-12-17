@@ -3,7 +3,7 @@
 import { Fiber } from '@nervosnetwork/fiber-js';
 import { parseDocument } from 'yaml';
 import { createStore, del, get, set } from 'idb-keyval';
-import { API, api } from './api.ts';
+import { api } from './api.ts';
 import { scriptToAddress } from './ckbaddr.ts';
 import { saveWalletSummary, walletSummary } from './walletState.ts';
 
@@ -202,57 +202,64 @@ export interface BrowserPayResult {
   feeShannons: string;
   latencyMs: number;
   paymentHash: string;
+  via: 'graph' | 'trampoline';
+}
+
+let paying = false;
+
+/** Start the node and reconnect to bottle ahead of time, so the pay click only pays. */
+export async function warmUp(step: (s: string) => void = () => undefined) {
+  await startNode(step);
+  await connectBottle(step);
 }
 
 /** Pay a Fiber invoice from the node in this tab. The preimage comes from this node's own get_payment. */
 export async function payInvoiceWithBrowserNode(invoice: string, step: (s: string) => void): Promise<BrowserPayResult> {
   if (!walletSummary()) throw new Error('Set up your browser node first.');
-  const f = await startNode(step);
-  await connectBottle(step);
-  step('Waiting for the channel to bottle…');
-  for (let i = 0; i < 60; i++) {
-    if ((await bottleChannels()).some((c) => c.ready)) break;
-    if (i === 59) throw new Error('The channel to bottle is not ready in this tab (after 30 s).');
-    await sleep(500);
-  }
-  step('Paying over Fiber from your node…');
-  const t0 = performance.now();
-  let sent;
+  if (paying) throw new Error('A payment from this node is already running.');
+  paying = true;
   try {
-    sent = await f.sendPayment({ invoice });
-  } catch (e) {
-    const msg = String((e as Error)?.message ?? e);
-    // Light nodes may not have the organiser's channel in their graph yet. Route explicitly through bottle.
-    if (!/route|path/i.test(msg)) throw e;
-    step('No route in the local graph yet; routing explicitly via bottle…');
-    sent = await payViaBottle(f, invoice);
+    const f = await startNode(step);
+    await connectBottle(step);
+    step('Waiting for the channel to bottle…');
+    for (let i = 0; i < 60; i++) {
+      if ((await bottleChannels()).some((c) => c.ready)) break;
+      if (i === 59) throw new Error('The channel to bottle is not ready in this tab (after 30 s).');
+      await sleep(500);
+    }
+    const parsed = (await f.parseInvoice({ invoice })) as unknown as { invoice: { data: { payment_hash: string } } };
+    const hash = parsed.invoice.data.payment_hash as `0x${string}`;
+    step('Paying over Fiber from your node…');
+    const t0 = performance.now();
+    let via: BrowserPayResult['via'] = 'graph';
+    type P = { payment_hash: string; status: string; fee: string; failed_error?: string; payment_preimage?: string | null };
+    let p: P;
+    try {
+      p = (await f.sendPayment({ invoice })) as P;
+    } catch (e) {
+      const msg = String((e as Error)?.message ?? e);
+      if (/already exists/i.test(msg)) {
+        // a payment for this invoice was started earlier (e.g. before a reload): follow it instead
+        p = (await f.getPayment({ payment_hash: hash })) as P;
+      } else if (/route|path/i.test(msg)) {
+        // A fresh browser node is still syncing the gossip graph and may not know the organiser's channel yet.
+        // Fiber's answer for light nodes: trampoline routing. bottle advertises TRAMPOLINE_ROUTING and finds the rest of the path.
+        step('Your node does not see the organiser in its graph yet; paying through bottle as a trampoline…');
+        via = 'trampoline';
+        p = (await f.sendPayment({ invoice, trampoline_hops: [BOTTLE_PUB], max_fee_rate: '0xa', max_fee_amount: '0x4c4b40' } as never)) as P;
+      } else throw e;
+    }
+    const deadline = Date.now() + 60_000;
+    while (p.status !== 'Success' && p.status !== 'Failed' && Date.now() < deadline) {
+      await sleep(25);
+      p = (await f.getPayment({ payment_hash: hash })) as P;
+    }
+    const latencyMs = Math.round(performance.now() - t0);
+    if (p.status !== 'Success') throw new Error(`Payment ${p.status === 'Failed' ? 'failed' : 'timed out'}: ${p.failed_error ?? 'no result in 60 s'}`);
+    if (!p.payment_preimage) throw new Error('Payment succeeded but this node returned no preimage.');
+    void refreshSummary().catch(() => undefined);
+    return { preimage: p.payment_preimage, feeShannons: BigInt(p.fee).toString(), latencyMs, paymentHash: p.payment_hash, via };
+  } finally {
+    paying = false;
   }
-  let p = sent as { payment_hash: string; status: string; fee: string; failed_error?: string; payment_preimage?: string | null };
-  const deadline = Date.now() + 60_000;
-  while (p.status !== 'Success' && p.status !== 'Failed' && Date.now() < deadline) {
-    await sleep(25);
-    p = (await f.getPayment({ payment_hash: p.payment_hash as `0x${string}` })) as typeof p;
-  }
-  const latencyMs = Math.round(performance.now() - t0);
-  if (p.status !== 'Success') throw new Error(`Payment ${p.status === 'Failed' ? 'failed' : 'timed out'}: ${p.failed_error ?? 'no result in 60 s'}`);
-  if (!p.payment_preimage) throw new Error('Payment succeeded but this node returned no preimage.');
-  void refreshSummary().catch(() => undefined);
-  return { preimage: p.payment_preimage, feeShannons: BigInt(p.fee).toString(), latencyMs, paymentHash: p.payment_hash };
-}
-
-async function payViaBottle(f: Fiber, invoice: string) {
-  const parsed = (await f.parseInvoice({ invoice })) as unknown as {
-    invoice: { amount: string; data: { payment_hash: string; attrs: Record<string, unknown>[] } };
-  };
-  const payee = parsed.invoice.data.attrs.find((a) => 'payee_public_key' in a)?.payee_public_key as string | undefined;
-  if (!payee) throw new Error('Invoice has no payee key.');
-  const h = await api<{ organiserNode: { pubkey?: string; channels?: { peer: string; outpoint: string | null }[] } }>('/api/health', { base: API });
-  if (norm(h.organiserNode.pubkey ?? '') !== norm(payee)) throw new Error('Invoice payee is not the Doro organiser node; cannot hint a route.');
-  const out = h.organiserNode.channels?.find((c) => c.peer === 'bottle')?.outpoint;
-  if (!out) throw new Error('Organiser has no channel to bottle.');
-  const router = await f.buildRouter({
-    amount: parsed.invoice.amount,
-    hops_info: [{ pubkey: BOTTLE_PUB }, { pubkey: payee, channel_outpoint: out }],
-  } as never);
-  return f.sendPaymentWithRouter({ invoice, router: (router as unknown as { router_hops: unknown[] }).router_hops } as never);
 }

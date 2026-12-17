@@ -18,6 +18,7 @@ export function EventPage() {
   const [err, setErr] = useState('');
   const [now, setNow] = useState(Date.now());
   const wallet = walletSummary();
+  const [nodeState, setNodeState] = useState('');
 
   useEffect(() => {
     const load = () => api<PublicEvent>(`/api/events/${id}`).then(setEv).catch((e) => setErr(e.message));
@@ -29,7 +30,14 @@ export function EventPage() {
       const open = l.find((x) => x.eventId === id && x.status === 'reserved' && x.expiresAt > Date.now());
       if (open) setT(open);
     });
-    if (wallet?.channelReady) setMethod('browser');
+    if (wallet?.channelReady) {
+      setMethod('browser');
+      setNodeState('starting your node…');
+      import('../lib/fiber.ts')
+        .then((m) => m.warmUp())
+        .then(() => setNodeState('your node is online'))
+        .catch((e) => setNodeState(`node: ${(e as Error).message}`));
+    }
     return () => {
       clearInterval(iv);
       clearInterval(tick);
@@ -113,8 +121,9 @@ export function EventPage() {
   };
 
   const payBrowser = async () => {
-    if (!t) return;
+    if (!t || busy) return;
     setErr('');
+    setBusy('Loading your Fiber node…');
     try {
       const { payInvoiceWithBrowserNode } = await import('../lib/fiber.ts');
       const r = await payInvoiceWithBrowserNode(t.invoice, setBusy);
@@ -124,7 +133,7 @@ export function EventPage() {
         payerKind: 'browser',
         feeCkb: Number(BigInt(r.feeShannons)) / 1e8,
         latencyMs: r.latencyMs,
-        route: ['your browser node', 'bottle (public testnet node)', 'doro-organiser'],
+        route: ['your browser node', r.via === 'trampoline' ? 'bottle (trampoline)' : 'bottle (public testnet node)', 'doro-organiser'],
         proofSource: 'from your own Fiber node in this tab',
       });
       // tell the organiser the payer-side numbers, signed with the seat key
@@ -248,9 +257,15 @@ export function EventPage() {
                   from it: our server never holds your money.
                 </p>
                 {wallet?.channelReady ? (
-                  <button className="btn accent block" disabled={!!busy} onClick={payBrowser}>
-                    {busy || `Pay ${t.amountCkb} CKB from my browser node`}
-                  </button>
+                  <>
+                    <button className="btn accent block" disabled={!!busy} onClick={payBrowser}>
+                      {busy || `Pay ${t.amountCkb} CKB from my browser node`}
+                    </button>
+                    <p className="muted xs">
+                      Node {short(wallet.pubkey)} · {nodeState || 'idle'}
+                      {wallet.localCkb != null ? ` · ${wallet.localCkb.toFixed(2)} CKB in its channel` : ''}
+                    </p>
+                  </>
                 ) : (
                   <a className="btn ghost block" href={`/wallet?return=${encodeURIComponent(`/e/${ev.id}`)}`}>
                     Set up a node in this browser (about 2 minutes)

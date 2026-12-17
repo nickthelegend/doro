@@ -84,6 +84,8 @@ export class Fnn {
       expiry: '0x' + p.expirySec.toString(16),
       payment_preimage: p.preimage,
       hash_algorithm: 'sha256',
+      // lets light payers (the browser node, whose gossip graph may still be syncing) pay through bottle as a trampoline
+      allow_trampoline_routing: true,
     });
   }
   getInvoice(paymentHash: string) {
