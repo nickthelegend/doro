@@ -78,6 +78,7 @@ Real ticket payments (off-chain, so no explorer link). All amounts are 5 CKB; fu
 | `0x8deb3c1e565dd38dab534a7b96657f90cf6fdc5638232d65f0ad0f4c125d2d9d` | browser node in the hosted app (Builders Night, seat 4) | 948 ms | 0.005 CKB |
 | `0xe522dcd78f54638be1a7b07fd9ea2e0ee6752f554ee2d6b3e3ea980b8f399e07` | browser node, headless e2e (trampoline) | 636 ms | 0.05 CKB |
 | `0x8ed3d29137ff907ddb3a4879f258186a3e4e57d5b0fc5bb9aa0a5916466e5278` | browser node, headless e2e (trampoline) | 645 ms | 0.05 CKB |
+| `0x505d3c631cb541dc3b581ae01124c73309e49cc814192e33d6f03c8db9a7b16f` | "Any Fiber wallet": a separate fnn node paid the invoice shown on the page (Builders Night, seat 2) | 1078 ms | 0.005 CKB |
 | `0xb7f6e5bfa320be62db233b2073d1f2706e94e21687f0125fd19f630f9b32572b` | demo buyer, bought after the door went offline | 975 ms | 0.005 CKB |
 | `0x4fb5d8ebba982fb97b2e90e86f9dd33034b289b06a24b5363eeac36fbbc7f7a8` | rebalance keysend, organiser → demo buyer, 100 CKB | n/a | n/a |
 

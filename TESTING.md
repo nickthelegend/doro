@@ -2,6 +2,8 @@
 
 Every result below comes from a real run on CKB testnet against the hosted stack: https://doro-fiber.vercel.app and https://doro.201-18-198-162.sslip.io. The raw output of each run is in `runs/`. Nothing in these tests mocks Fiber. If a node, route or signature check fails, the test fails and prints the node's error.
 
+Each script creates a fresh event. The API allows 12 event creations per IP per hour, so leave about 5 minutes between runs if you loop them.
+
 ## What each test proves
 
 | Command | What it does | Proves |
@@ -13,7 +15,7 @@ Every result below comes from a real run on CKB testnet against the hosted stack
 
 ## Results
 
-### `pnpm e2e`: 8 of 8 passed
+### `pnpm e2e`: 7 of 7 passed
 
 The runs at 06:40:38 and 06:40:41 passed back to back, and so did 07:07:02 and 07:07:04. All payments were 5 CKB, routed doro-demo-buyer → bottle → doro-organiser, with a fee of 500000 shannons (0.005 CKB).
 
@@ -25,7 +27,7 @@ The runs at 06:40:38 and 06:40:41 passed back to back, and so did 07:07:02 and 0
 | 06:45:21 | `0x99b7cb84647ae8d62410f7b4f5950a71354c1239bc4d6ff3c013892a2ca06fe4` | 980 ms | 1033 ms | 1097 ms |
 | 07:07:02 | `0x1af1b560bdf0e3341a3e21d9fecb80a89f4f83343ccb75cbc20291d2fecee6a6` | 961 ms | 1014 ms | 1076 ms |
 | 07:07:04 | `0x099bb5ecc3a23bc22c7fff2c5953262bcc53a6b871727bfbf59b27314672da26` | 953 ms | 1005 ms | 1075 ms |
-| 07:08:14 | see `runs/e2e-2026-12-17T07-08-14-111Z.json` | 969 ms | 1020 ms | n/a |
+| 07:08:14 | `0x38aed3ca38c89f9012cab3682b9de4d75f8a1a8ee4c3efbf6d198dd501d3863a` | 969 ms | 1020 ms | 1083 ms |
 
 Each door decision took between 0.3 and 6 ms on a laptop. Door sync stored 6 scans each time: 1 admitted, 5 refused.
 
@@ -38,7 +40,7 @@ BROWSER_RESULTS
 | Run | Event | Payment hash (bought after the door went offline) | Fiber |
 | --- | --- | --- | --- |
 | 06:54:11 | `37sb6y4a` | `0xb7f6e5bfa320be62db233b2073d1f2706e94e21687f0125fd19f630f9b32572b` | 975 ms |
-| 07:07:06 | see run file | `0x235619f511943316f0229837e89939d1b4cad1bd08736197ac0e64c30b6f6a2a` | 971 ms |
+| 07:07:06 | `uczeh26m` | `0x235619f511943316f0229837e89939d1b4cad1bd08736197ac0e64c30b6f6a2a` | 971 ms |
 
 Screenshots of each step are in `runs/door-offline-<ts>/`:
 
@@ -71,7 +73,8 @@ This was done in a Chromium browser pane against the production URLs.
    - After the fix, seat 3 paid in 1466 ms: `0x719eb9f3…3f3e030130`.
    - Seat 4 paid in 948 ms ("0.95 s from pay to ticket"): `0x8deb3c1e…4c125d2d9d`.
    - Seat 3's ticket was admitted at the door.
-10. **Rebalance.** Once the organiser's inbound dropped below 60 CKB, the API keysent 100 CKB back to the demo buyer through bottle. Payment `0x4fb5d8ebba982fb97b2e90e86f9dd33034b289b06a24b5363eeac36fbbc7f7a8`. The organiser's channel went from 587 out / 63 in to 492 out / 158 in.
+10. **"Any Fiber wallet".** Reserved seat 2 and chose "Any Fiber wallet". The page showed the invoice (410 characters) and its QR. That invoice was then paid from a separate fnn node, the demo-buyer node driven over its own RPC, acting as an outside wallet. Result: Success in 1078 ms, fee 0.005 CKB, payment `0x505d3c631cb541dc3b581ae01124c73309e49cc814192e33d6f03c8db9a7b16f`. Within about 4 s the page released the ticket, labelled "released by the organiser after its Fiber node saw the invoice Paid". The paste-the-preimage path wasn't run by hand. It does the same `sha256(preimage) == hash` check as the door.
+11. **Rebalance.** Once the organiser's inbound dropped below 60 CKB, the API keysent 100 CKB back to the demo buyer through bottle. Payment `0x4fb5d8ebba982fb97b2e90e86f9dd33034b289b06a24b5363eeac36fbbc7f7a8`. The organiser's channel went from 587 out / 63 in to 492 out / 158 in.
 
 ### VPS probe (before the API existed)
 
