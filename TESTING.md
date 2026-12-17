@@ -15,7 +15,7 @@ Each script creates a fresh event. The API allows 12 event creations per IP per 
 
 ## Results
 
-### `pnpm e2e`: 7 of 7 passed
+### `pnpm e2e`: 8 of 8 passed
 
 The runs at 06:40:38 and 06:40:41 passed back to back, and so did 07:07:02 and 07:07:04. All payments were 5 CKB, routed doro-demo-buyer → bottle → doro-organiser, with a fee of 500000 shannons (0.005 CKB).
 
@@ -28,6 +28,7 @@ The runs at 06:40:38 and 06:40:41 passed back to back, and so did 07:07:02 and 0
 | 07:07:02 | `0x1af1b560bdf0e3341a3e21d9fecb80a89f4f83343ccb75cbc20291d2fecee6a6` | 961 ms | 1014 ms | 1076 ms |
 | 07:07:04 | `0x099bb5ecc3a23bc22c7fff2c5953262bcc53a6b871727bfbf59b27314672da26` | 953 ms | 1005 ms | 1075 ms |
 | 07:08:14 | `0x38aed3ca38c89f9012cab3682b9de4d75f8a1a8ee4c3efbf6d198dd501d3863a` | 969 ms | 1020 ms | 1083 ms |
+| 08:08:03 (API at `9822131`) | `0xe3a61d02557de8420132bc3cde746018b90de52e0ed428054646a99c4343de85` | 979 ms | 1372 ms | 1436 ms |
 
 Each door decision took between 0.3 and 6 ms on a laptop. Door sync stored 6 scans each time: 1 admitted, 5 refused.
 
