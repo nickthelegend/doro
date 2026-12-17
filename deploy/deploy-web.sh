@@ -9,6 +9,9 @@ pnpm exec vite build
 rm -rf .vercel/output && mkdir -p .vercel/output
 cp -R dist .vercel/output/static
 cp ../../deploy/vercel-config.json .vercel/output/config.json
+# The demo film is served from the site itself (it is too large for the git repo): /film/doro-film.mp4
+FILM=${DORO_FILM:-../../../../marketing/doro-film/doro-film-v2.mp4}
+if [ -f "$FILM" ]; then mkdir -p .vercel/output/static/film && cp "$FILM" .vercel/output/static/film/doro-film.mp4; else echo "note: no film at $FILM, /film/doro-film.mp4 not deployed"; fi
 [ -f .vercel/project.json ] || vercel link --yes --project doro-fiber >/dev/null
 vercel deploy --prebuilt --prod --yes 2>&1 | grep -E "Production|Aliased|rror" | tail -3
 # Vercel compresses on first request; the ~16 MB browser-node chunk takes ~50 s cold and ~5 s once the edge has it.

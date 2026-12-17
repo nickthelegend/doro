@@ -59,7 +59,7 @@ Nick: product, design and engineering.
 
 ## Video demo
 
-**NICK**: external link to the film. The submission cut is `marketing/doro-film/doro-film-v2.mp4` (2:56, live takes from Dec 17). Upload it to Drive or YouTube and paste the link here.
+https://doro-fiber.vercel.app/film/doro-film.mp4 (2:56, live takes on CKB testnet, Dec 17). The file is `marketing/doro-film/doro-film-v2.mp4`. If Nick re-voices it, `deploy/deploy-web.sh` ships the new file to the same link.
 
 ## Technical breakdown (including how it uses Fiber)
 
