@@ -3,6 +3,7 @@
 // the preimage comes from that node's get_payment → the ticket QR → the door verifier admits it once →
 // the door PWA (in a second tab) decodes a photo of the QR on screen with its QR library: ADMIT, then already used.
 //
+// Pages are awaited to DOMContentLoaded: the 7 MB (brotli) node chunk can take 5–50 s on a slow link and is waited for explicitly.
 // The node lives in a persistent browser profile (.e2e-profile/, gitignored), so the ~2.5 min setup
 // (faucet + channel) happens on the first run only; later runs reuse the same node and channel.
 //
@@ -43,7 +44,7 @@ type WalletSummary = { pubkey: string; channelReady?: boolean; channelId?: strin
 const walletOf = (page: Page) => page.evaluate(() => JSON.parse(localStorage.getItem('doro.wallet') ?? 'null') as WalletSummary | null);
 
 async function ensureNode(page: Page) {
-  await page.goto(`${WEB}/wallet`);
+  await page.goto(`${WEB}/wallet`, { waitUntil: 'domcontentloaded', timeout: 60_000 });
   const before = await walletOf(page);
   if (before?.channelReady) {
     log('reusing the node in this profile', before.pubkey.slice(0, 12), 'channel', before.channelId?.slice(0, 12));
@@ -96,7 +97,7 @@ async function main() {
     });
     const node = await ensureNode(page);
 
-    await page.goto(`${WEB}/e/${ev.event.id}`);
+    await page.goto(`${WEB}/e/${ev.event.id}`, { waitUntil: 'domcontentloaded', timeout: 60_000 });
     const isolated = await page.evaluate(() => crossOriginIsolated);
     if (!isolated) throw new Error('event page is not cross-origin isolated (COOP/COEP missing)');
     await page.getByRole('button', { name: /^Buy seat/ }).click();
@@ -123,7 +124,7 @@ async function main() {
     if (sale.payerKind !== 'browser') throw new Error(`paid seat payer is ${sale.payerKind}, expected browser`);
     log('organiser sees seat', sale.seat, 'paid', sale.paymentHash, `${sale.latencyMs} ms`, `fee ${sale.feeCkb} CKB`);
 
-    await page.goto(`${WEB}/t`);
+    await page.goto(`${WEB}/t`, { waitUntil: 'domcontentloaded', timeout: 60_000 });
     await page.locator('.ticket .qr').first().waitFor({ timeout: 15_000 });
     const tab = page.getByRole('button', { name: `${ev.event.name} · seat ${sale.seat}` });
     if (await tab.count()) await tab.click(); // the picker only shows when the phone holds more than one ticket
@@ -151,7 +152,7 @@ async function main() {
     // a door phone from an earlier run may still hold unsynced scans for another event: it asks before replacing them
     doorPage.on('dialog', (d) => void d.accept());
     try {
-      await doorPage.goto(`${WEB}/door#load=${encodeURIComponent(API)}&e=${ev.event.id}&k=${health.organiserKey.pub}&t=${ev.doorToken}&g=A`);
+      await doorPage.goto(`${WEB}/door#load=${encodeURIComponent(API)}&e=${ev.event.id}&k=${health.organiserKey.pub}&t=${ev.doorToken}&g=A`, { waitUntil: 'domcontentloaded', timeout: 60_000 });
       await doorPage.getByText('Manifest loaded and verified').waitFor({ timeout: 20_000 });
       for (const name of ['first', 'again']) {
         await page.bringToFront();

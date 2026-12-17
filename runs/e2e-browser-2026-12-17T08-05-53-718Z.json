@@ -1,0 +1,32 @@
+{
+  "at": "2026-12-17T08:07:04.340Z",
+  "pass": true,
+  "web": "https://doro-fiber.vercel.app",
+  "api": "https://doro.201-18-198-162.sslip.io",
+  "event": "bbs84ns7",
+  "browserNode": {
+    "pubkey": "0250985b73c1f6c9188af910552f0cd78ba737875b835d0b3d7ac929eb3a140df3",
+    "channelId": "0x3e0d881d5881749e85c5735c18fcff0ef0c2f31cec1a9e3ae43ffcc5b6078b54",
+    "fundingTx": "0xf623f7ebd4756b04d2a1572fce2ab23884863cc1c4704717cb70ef04ba9fd54c",
+    "reused": true,
+    "setupMs": 0
+  },
+  "payment": {
+    "paymentHash": "0x770664092040e9343c523616160602789a7bdba554e60622d9cb0785cf234352",
+    "seat": 1,
+    "payerKind": "browser",
+    "feeCkb": 0.05,
+    "nodeSendToSuccessMs": 2002,
+    "clickToTicketMs": 38603,
+    "route": "browser node → bottle (trampoline) → doro-organiser",
+    "preimageFromBrowserNodeMatchesHash": true
+  },
+  "door": {
+    "first": "admit",
+    "rescan": "already_used",
+    "pwaPhotoScan": [
+      "ADMIT Seat 1 · gate A Seat 1 · gate A · paid over Fiber.",
+      "REFUSED Already used at 12:07 Seat 1 came in at 12:07 through gate A."
+    ]
+  }
+}

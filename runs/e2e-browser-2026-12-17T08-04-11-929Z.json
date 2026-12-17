@@ -1,0 +1,5 @@
+{
+  "at": "2026-12-17T08:04:42.897Z",
+  "pass": false,
+  "error": "page.goto: Timeout 30000ms exceeded.\nCall log:\n  - navigating to \"https://doro-fiber.vercel.app/e/6twhukk9\", waiting until \"load\"\n"
+}

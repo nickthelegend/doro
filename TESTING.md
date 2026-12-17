@@ -33,7 +33,25 @@ Each door decision took between 0.3 and 6 ms on a laptop. Door sync stored 6 sca
 
 ### `pnpm e2e:browser`
 
-BROWSER_RESULTS
+17 runs in total, 6 passed. **The last two passed back to back (08:05:53 and 08:07:05)** with the full flow, door PWA and sync included. Every failure was a test-script or app bug, found and fixed; see "Bugs the tests found" below. None was a failed Fiber payment, apart from `max outbound liquidity 0` right after the node starts, which is now retried.
+
+The node is the WASM fnn node `0250985b73c1…` in the headless profile. Its channel to bottle was opened on the first run (setup 88 s), with funding tx `0xf623f7eb…ba9fd54c`. Every payment is 5 CKB, routed browser node → bottle (trampoline) → doro-organiser, with a fee of 0.05 CKB. "Click → ticket" includes downloading and starting the 16.7 MB node bundle when the tab had not cached it yet.
+
+| Run (UTC) | Payment hash | Node send → Success | Click → ticket on screen | Door PWA photo scan + sync |
+| --- | --- | --- | --- | --- |
+| 07:00:57 | `0xf3b97abd24a0fc5b3384deb667ba84123e48eefa235fb62d7a8fc1a0f7735877` | 712 ms | 3.8 s | not yet in the script |
+| 07:06:20 | `0xe522dcd78f54638be1a7b07fd9ea2e0ee6752f554ee2d6b3e3ea980b8f399e07` | 636 ms | 12.9 s (cold bundle) | not yet in the script |
+| 07:06:48 | `0x8ed3d29137ff907ddb3a4879f258186a3e4e57d5b0fc5bb9aa0a5916466e5278` | 645 ms | 3.9 s | not yet in the script |
+| 07:10:42 | `0xbdf63f353a1534149034d2ff1ad9c0650cebf6228e98f21ab60caed2559103c4` | 717 ms | 4.3 s | ADMIT, then Already used (no sync step yet) |
+| 08:05:53 | `0x770664092040e9343c523616160602789a7bdba554e60622d9cb0785cf234352` | 2002 ms | 38.6 s (cold bundle on a slow link) | ADMIT, Already used, synced: 1 admitted, 1 refused |
+| 08:07:05 | `0x4ca2a90f203e653ae1eaa2e901f2199bbcb620d84ae01afff360487d206e1e4b` | 802 ms | 3.9 s | ADMIT, Already used, synced: 1 admitted, 1 refused |
+
+Two failed runs still paid over Fiber before the script stopped:
+
+- 06:57:43: `0x7a25c457f8b3d4e8d9ec7b90b6fed74021edcf172f886169378f19cb11bda54a`, 617 ms. The script then failed on the ticket picker.
+- 07:15:17: `0x900ffe5dec73a682f61c66e44a82138f195fd74f4203435c8779c6c338634356`, 766 ms. The script then failed on the door's "replace unsynced scans?" prompt.
+
+One run, at 07:00:00, ended with "Target crashed": the headless renderer died while loading the event page. It did not happen again in the next 13 runs, and we have no cause for it.
 
 ### `pnpm door-offline`: 2 of 2 passed
 
@@ -55,7 +73,7 @@ Screenshots of each step are in `runs/door-offline-<ts>/`:
 
 This was done in a Chromium browser pane against the production URLs.
 
-1. **Organiser.** `/o` → created "Builders Night" (10 seats, 5 CKB, gates A and B): event `auuxbyu9`. The dashboard connected to the live SSE feed and showed 143 CKB of inbound room.
+1. **Organiser.** `/o` → created "Builders Night" (10 seats, 5 CKB, gate A): event `auuxbyu9`. The dashboard connected to the live SSE feed and showed 143 CKB of inbound room.
 2. **Door.** Opened the "Load scanner" link → "10 seats, 30 committed payment hashes", manifest verified.
 3. **Demo wallet.** Seat 1, gate A, paid with the demo wallet. The page showed "0.95 s from pay to ticket" and a route fee of 0.005 CKB. Payment `0x7ea93a58…bbccd2d4`.
 4. **Ticket.** `/t` showed the rotating QR (a 336-character code), re-signed every 10 s.
@@ -94,6 +112,8 @@ This was done in a Chromium browser pane against the production URLs.
 | `e2e:browser` | The organiser sometimes saw the seat paid with no payer | The payer learns the preimage a moment before the organiser's invoice turns Paid, so the receipt got a 409. | `/receipt` now waits up to 6 s for Paid, and the tab retries the receipt. |
 | `e2e:browser` | "Expected a JavaScript module, got text/html" after a redeploy | A request for a new asset hit the old deployment, got the SPA fallback HTML with an immutable cache header, and the browser cached it. | Missing `/assets/*` now returns 404 `no-store`. `deploy-web.sh` warms the browser-node chunk on the edge. |
 | `e2e:browser` | `max outbound liquidity 0` right after the node starts | The channel to bottle reports ChannelReady before it has re-established with the peer. | The pay step retries every 1.5 s, for up to 30 s, while outbound is 0. The latency shown only counts the successful send. |
+| `e2e:browser` | The door load timed out on the second run | The door correctly asks before replacing a manifest that still has unsynced scans. The headless browser dismissed that prompt. | The script now syncs the door after scanning and accepts the prompt. |
+| `e2e:browser` | `page.goto` timed out at 30 s | The 7 MB node bundle took over 20 s on a slow link, and `goto` waited for the page `load` event. | The script now waits for DOMContentLoaded and then for the node explicitly. In the app, the bundle downloads once and is then cached as immutable. |
 | `e2e:browser` | The script couldn't find the ticket picker | The picker only shows when a phone holds more than one ticket. | The script now handles both cases. |
 | Manual door test | Ghost buttons were unreadable on the dark door screen | A contrast bug. | Fixed in `tokens.css`. |
 

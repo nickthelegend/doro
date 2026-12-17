@@ -9,7 +9,7 @@ Built for "Show Me the Use Case: Fiber Network Product Hackathon" (Dec 2026). CK
 | What | Where |
 | --- | --- |
 | Web app (PWA) | https://doro-fiber.vercel.app |
-| Demo event "Builders Night" (10 seats, 5 CKB, gates A and B) | https://doro-fiber.vercel.app/e/auuxbyu9 |
+| Demo event "Builders Night" (10 seats, 5 CKB, gate A) | https://doro-fiber.vercel.app/e/auuxbyu9 |
 | API health (live node and channel state) | https://doro.201-18-198-162.sslip.io/api/health |
 
 A two-phone run takes about two minutes:
