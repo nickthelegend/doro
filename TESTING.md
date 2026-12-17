@@ -56,13 +56,14 @@ Two failed runs still paid over Fiber before the script stopped:
 
 One run, at 07:00:00, ended with "Target crashed": the headless renderer died while loading the event page. It did not happen again in the next 13 runs, and we have no cause for it.
 
-### `pnpm door-offline`: 3 of 3 passed
+### `pnpm door-offline`: 4 of 4 passed
 
 | Run | Event | Payment hash (bought after the door went offline) | Fiber |
 | --- | --- | --- | --- |
 | 06:54:11 | `37sb6y4a` | `0xb7f6e5bfa320be62db233b2073d1f2706e94e21687f0125fd19f630f9b32572b` | 975 ms |
 | 07:07:06 | `uczeh26m` | `0x235619f511943316f0229837e89939d1b4cad1bd08736197ac0e64c30b6f6a2a` | 971 ms |
 | 08:39:33 (redesign) | `p28mkr4e` | `0xa72f5782c5dafed21612a6ee490e763d2f2d9812f1123edccfb60923ed51f64d` | 970 ms |
+| 08:49:19 (final web deploy) | `w76pgfpg` | `0xe2e63b7152d2459d2d51676bdf0f49dd0a4d5d047b226e961c9f3731e5404fd8` | 1403 ms |
 
 Screenshots of each step are in `runs/door-offline-<ts>/`:
 
