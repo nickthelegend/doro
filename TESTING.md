@@ -15,7 +15,7 @@ Each script creates a fresh event. The API allows 12 event creations per IP per 
 
 ## Results
 
-### `pnpm e2e`: 8 of 8 passed
+### `pnpm e2e`: 9 of 9 passed
 
 The runs at 06:40:38 and 06:40:41 passed back to back, and so did 07:07:02 and 07:07:04. All payments were 5 CKB, routed doro-demo-buyer → bottle → doro-organiser, with a fee of 500000 shannons (0.005 CKB).
 
@@ -29,12 +29,13 @@ The runs at 06:40:38 and 06:40:41 passed back to back, and so did 07:07:02 and 0
 | 07:07:04 | `0x099bb5ecc3a23bc22c7fff2c5953262bcc53a6b871727bfbf59b27314672da26` | 953 ms | 1005 ms | 1075 ms |
 | 07:08:14 | `0x38aed3ca38c89f9012cab3682b9de4d75f8a1a8ee4c3efbf6d198dd501d3863a` | 969 ms | 1020 ms | 1083 ms |
 | 08:08:03 (API at `9822131`) | `0xe3a61d02557de8420132bc3cde746018b90de52e0ed428054646a99c4343de85` | 979 ms | 1372 ms | 1436 ms |
+| 08:39:47 (after the web redesign) | `0x9feffb7e05ff23e8f00fb920921e1b6cf1df0bb2fb26f943543829b6fffe88b8` | 971 ms | 1024 ms | 1079 ms |
 
 Each door decision took between 0.3 and 6 ms on a laptop. Door sync stored 6 scans each time: 1 admitted, 5 refused.
 
 ### `pnpm e2e:browser`
 
-17 runs in total, 6 passed. **The last two passed back to back (08:05:53 and 08:07:05)** with the full flow, door PWA and sync included. Every failure was a test-script or app bug, found and fixed; see "Bugs the tests found" below. None was a failed Fiber payment, apart from `max outbound liquidity 0` right after the node starts, which is now retried.
+18 runs in total, 7 passed. **The last three passed (08:05:53, 08:07:05, and 08:39:52 against the redesigned web app)** with the full flow, door PWA and sync included. Every failure was a test-script or app bug, found and fixed; see "Bugs the tests found" below. None was a failed Fiber payment, apart from `max outbound liquidity 0` right after the node starts, which is now retried.
 
 The node is the WASM fnn node `0250985b73c1…` in the headless profile. Its channel to bottle was opened on the first run (setup 88 s), with funding tx `0xf623f7eb…ba9fd54c`. Every payment is 5 CKB, routed browser node → bottle (trampoline) → doro-organiser, with a fee of 0.05 CKB. "Click → ticket" includes downloading and starting the 16.7 MB node bundle when the tab had not cached it yet.
 
@@ -46,6 +47,7 @@ The node is the WASM fnn node `0250985b73c1…` in the headless profile. Its cha
 | 07:10:42 | `0xbdf63f353a1534149034d2ff1ad9c0650cebf6228e98f21ab60caed2559103c4` | 717 ms | 4.3 s | ADMIT, then Already used (no sync step yet) |
 | 08:05:53 | `0x770664092040e9343c523616160602789a7bdba554e60622d9cb0785cf234352` | 2002 ms | 38.6 s (cold bundle on a slow link) | ADMIT, Already used, synced: 1 admitted, 1 refused |
 | 08:07:05 | `0x4ca2a90f203e653ae1eaa2e901f2199bbcb620d84ae01afff360487d206e1e4b` | 802 ms | 3.9 s | ADMIT, Already used, synced: 1 admitted, 1 refused |
+| 08:39:52 (redesign) | `0x35b6c1d5568c0b1deb1022ebf12b982d609a998c0ced5fc08f8945acc7373e96` | 2337 ms | 22.5 s (node restart after the redeploy) | ADMIT, Already used, synced: 1 admitted, 1 refused |
 
 Two failed runs still paid over Fiber before the script stopped:
 
@@ -54,12 +56,13 @@ Two failed runs still paid over Fiber before the script stopped:
 
 One run, at 07:00:00, ended with "Target crashed": the headless renderer died while loading the event page. It did not happen again in the next 13 runs, and we have no cause for it.
 
-### `pnpm door-offline`: 2 of 2 passed
+### `pnpm door-offline`: 3 of 3 passed
 
 | Run | Event | Payment hash (bought after the door went offline) | Fiber |
 | --- | --- | --- | --- |
 | 06:54:11 | `37sb6y4a` | `0xb7f6e5bfa320be62db233b2073d1f2706e94e21687f0125fd19f630f9b32572b` | 975 ms |
 | 07:07:06 | `uczeh26m` | `0x235619f511943316f0229837e89939d1b4cad1bd08736197ac0e64c30b6f6a2a` | 971 ms |
+| 08:39:33 (redesign) | `p28mkr4e` | `0xa72f5782c5dafed21612a6ee490e763d2f2d9812f1123edccfb60923ed51f64d` | 970 ms |
 
 Screenshots of each step are in `runs/door-offline-<ts>/`:
 
