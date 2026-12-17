@@ -123,10 +123,25 @@ export function Wallet() {
   const cls = (n: number) => `step ${step > n ? 'done' : step === n ? 'now' : ''}`;
 
   return (
+    <main className="page">
+      <div className="org-hero" style={{ background: 'none', border: 0 }}>
+        <div className="inner" style={{ paddingTop: 'var(--s4)', paddingBottom: 'var(--s5)' }}>
+          <div>
+            <div className="label">Your Fiber wallet</div>
+            <h1 style={{ marginTop: 6 }}>A Fiber node in this browser tab</h1>
+          </div>
+          <span className="spacer" />
+          {summary?.channelReady ? (
+            <span className="pill ok">
+              <span className="dot" /> channel ready
+            </span>
+          ) : (
+            <span className="pill">setup about 2 min</span>
+          )}
+        </div>
+      </div>
     <div className="grid2" style={{ alignItems: 'start' }}>
       <div className="card stack">
-        <div className="label">Your Fiber wallet</div>
-        <h2>A Fiber node in this browser tab</h2>
         <p className="muted small">
           The full Fiber node (fnn 0.10.1 compiled to WASM) runs here. It holds its own keys and its own channel, so when it pays for a seat the ticket's
           secret comes from your node, not from our server. Testnet only. Setup takes about two minutes: one faucet claim and one channel to the public
@@ -192,7 +207,7 @@ export function Wallet() {
       </div>
       <div className="card dark stack">
         <div className="label">Node log</div>
-        {log.length === 0 && <p className="muted small">Nothing yet.</p>}
+        {log.length === 0 && <p className="muted small">Nothing yet. Start the node and each step is logged here with its time.</p>}
         {log.map((l, i) => (
           <div key={i} className="small" style={{ display: 'grid', gridTemplateColumns: '64px 1fr', gap: 8 }}>
             <span className="mono xs muted">{new Date(l.t).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })}</span>
@@ -205,5 +220,6 @@ export function Wallet() {
         </p>
       </div>
     </div>
+    </main>
   );
 }

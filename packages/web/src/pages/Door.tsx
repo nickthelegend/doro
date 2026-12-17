@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import QrScanner from 'qr-scanner';
 import { keyFingerprint, verifyAtDoor, verifyManifest, type DoorDecision, type SignedManifest, type UsedEntry } from '@doro/core';
-import { api, fmtDate, fmtTime, short } from '../lib/api.ts';
+import { api, fmtDate, fmtTime } from '../lib/api.ts';
+import { Icon, Loading } from '../lib/ui.tsx';
 import { clearDoor, getDoor, getScans, getUsed, setDoor, setScans, setUsed, type DoorState, type ScanLog } from '../lib/store.ts';
 
 interface LoadParams {
@@ -197,127 +198,187 @@ export function Door() {
     }
   };
 
-  if (door === undefined) return <p className="muted">Loading…</p>;
+  if (door === undefined)
+    return (
+      <main className="door">
+        <div className="door-head">
+          <Loading what="Opening the door…" />
+        </div>
+      </main>
+    );
   const admitted = scans.filter((s) => s.code === 'admit').length;
   const refused = scans.length - admitted;
   const pending = scans.filter((s) => !s.synced).length;
 
   return (
-    <div className="stack">
+    <main className="door">
       {verdict && (
         <div className={`verdict ${verdict.admit ? 'admit' : 'refuse'}`} onClick={() => setVerdict(null)} role="alert">
           <div className="word">{verdict.admit ? 'ADMIT' : 'REFUSED'}</div>
+          <div className="glyph" style={{ order: -1 }} aria-hidden="true">
+            <Icon name={verdict.admit ? 'check' : 'x'} />
+          </div>
           <div className="title">{verdict.admit ? `Seat ${verdict.seat} · gate ${verdict.gate}` : verdict.title}</div>
-          <div className="reason">{verdict.reason}</div>
+          <div className="reason">{verdict.admit ? 'Paid over Fiber · signed by the holder’s phone key' : verdict.reason}</div>
+          <div className="next">Tap anywhere to scan the next guest</div>
         </div>
       )}
 
-      <div className="row">
-        <div>
-          <div className="label">Door</div>
-          <h1>{door ? door.manifest.event.name : 'Load a manifest'}</h1>
+      <div className="door-head">
+        {door && (
+          <div className="gate" aria-label={`Gate ${door.gate}`}>
+            <span>
+              <small>Gate</small>
+              {door.gate}
+            </span>
+          </div>
+        )}
+        <div style={{ flex: 1, minWidth: 200 }}>
+          <div className="label">Door scanner</div>
+          <h1>{door ? door.manifest.event.name : 'Load this door'}</h1>
           {door && (
-            <p className="muted small">
-              {fmtDate(door.manifest.event.date)} · {door.manifest.event.venue} · gate <strong style={{ color: 'var(--paper)' }}>{door.gate}</strong> ·
-              organiser key {keyFingerprint(door.manifest.organiserPub)}
+            <p className="muted small" style={{ marginTop: 4 }}>
+              {fmtDate(door.manifest.event.date)} · {door.manifest.event.venue} · organiser key {keyFingerprint(door.manifest.organiserPub)}
             </p>
           )}
         </div>
-        <span className="spacer" />
-        <span className={`pill ${online ? 'ok' : 'wait'}`}>
-          <span className="dot" /> {online ? 'online' : 'offline · still checking'}
-        </span>
+        <div className="row" style={{ gap: 8 }}>
+          <span className={`netstate ${online ? 'on' : 'off'}`} role="status">
+            {online ? <span className="dot" /> : <span style={{ width: 18, height: 18, display: 'inline-flex' }}><Icon name="wifioff" /></span>}
+            {online ? 'Online' : 'Offline · still checking'}
+          </span>
+          <Clock />
+        </div>
       </div>
 
-      {msg && <div className="note" style={{ background: 'var(--ink-2)', color: 'var(--paper)' }}>{msg}</div>}
-      {err && <div className="error">{err}</div>}
+      {msg && <div className="note door-msg">{msg}</div>}
+      {err && <div className="error door-msg">{err}</div>}
 
-      <div className="grid2" style={{ alignItems: 'start' }}>
-        <div className="stack">
-          <Scanner onResult={decide} paused={!!verdict} />
-          <p className="muted small" style={{ textAlign: 'center' }}>
-            {door ? 'Point at a guest’s ticket. Everything is checked on this phone.' : 'Scan the “Load scanner” code on the organiser screen.'}
-          </p>
-        </div>
-        <div className="stack">
-          {door && (
-            <div className="card dark tight stack">
-              <div className="counter">
-                <div>
-                  <div className="label">Admitted</div>
-                  <div className="n online">{admitted}</div>
-                </div>
-                <div>
-                  <div className="label">Refused</div>
-                  <div className="n" style={{ color: 'var(--refuse)' }}>
-                    {refused}
-                  </div>
-                </div>
+      <div className="stack">
+        <Scanner onResult={decide} paused={!!verdict} hint={door ? 'Point at a guest’s ticket. Everything is checked on this phone.' : 'Scan the “Load scanner” code on the organiser screen.'} />
+      </div>
+
+      <div className="stack">
+        {door ? (
+          <div className="stack" style={{ gap: 10 }}>
+            <div className="counter">
+              <div>
+                <div className="label">Admitted</div>
+                <div className="n admit">{admitted}</div>
               </div>
-              <div className="row">
-                <button className="btn ghost small" disabled={!pending || syncing || !online} onClick={sync}>
-                  {syncing ? 'Syncing…' : `Sync ${pending} pending`}
-                </button>
-                <span className="muted xs">{online ? 'Uploads the used list to the organiser.' : 'Sync when back online.'}</span>
+              <div>
+                <div className="label">Refused</div>
+                <div className="n refuse">{refused}</div>
               </div>
             </div>
-          )}
-          <details className="card dark tight">
-            <summary className="small">No camera? Paste a code or scan a photo</summary>
-            <div className="stack" style={{ marginTop: 12 }}>
-              <textarea value={manual} onChange={(e) => setManual(e.target.value)} placeholder="DORO1:… or a load link" />
-              <div className="row">
-                <button
-                  className="btn small"
-                  disabled={!manual.trim()}
-                  onClick={() => {
-                    last.current = { text: '', at: 0 };
-                    void decide(manual.trim());
-                  }}
-                >
-                  Check
-                </button>
-                <label className="btn small ghost">
-                  Scan a photo
-                  <input type="file" accept="image/*" hidden onChange={(e) => scanPhoto(e.target.files?.[0])} />
-                </label>
-              </div>
+            <div className="panel row" style={{ padding: 12 }}>
+              <button className="btn" disabled={!pending || syncing || !online} onClick={sync}>
+                <Icon name="sync" />
+                {syncing ? 'Syncing…' : `Sync ${pending} pending`}
+              </button>
+              <span className="muted small" style={{ flex: 1, minWidth: 140 }}>
+                {online ? 'Uploads the used list to the organiser.' : 'Sync when back online. Scans are kept on this phone.'}
+              </span>
             </div>
-          </details>
-          {door && (
-            <div className="card dark tight stack">
+          </div>
+        ) : (
+          <div className="panel stack">
+            <div className="label">Before doors open</div>
+            <ol className="steps-mini" style={{ color: 'var(--on-night-2)' }}>
+              <li>On the organiser screen, open the event and find "Load scanner".</li>
+              <li>Scan that code with this phone, or paste the load link below. The door checks the organiser's signature on the seat list.</li>
+              <li>When it says verified, turn on airplane mode. Tickets bought later still check out.</li>
+            </ol>
+          </div>
+        )}
+
+        <details className="panel">
+          <summary>No camera? Paste a code or scan a photo</summary>
+          <div className="stack" style={{ marginTop: 12 }}>
+            <textarea value={manual} onChange={(e) => setManual(e.target.value)} placeholder="DORO1:… or a load link" aria-label="Ticket code or load link" />
+            <div className="row">
+              <button
+                className="btn small"
+                disabled={!manual.trim()}
+                onClick={() => {
+                  last.current = { text: '', at: 0 };
+                  void decide(manual.trim());
+                }}
+              >
+                Check
+              </button>
+              <label className="btn small ghost">
+                <Icon name="camera" />
+                Scan a photo
+                <input type="file" accept="image/*" hidden onChange={(e) => scanPhoto(e.target.files?.[0])} />
+              </label>
+            </div>
+          </div>
+        </details>
+
+        {door && (
+          <section className="panel" aria-label="This door's scans">
+            <div className="row" style={{ marginBottom: 4 }}>
               <div className="label">This door’s scans</div>
-              {scans.length === 0 && <p className="muted small">None yet.</p>}
+              <span className="spacer" />
+              {pending > 0 && (
+                <span className="xs muted row" style={{ gap: 6 }}>
+                  <span className="pending-dot" /> not synced
+                </span>
+              )}
+            </div>
+            {scans.length === 0 && <p className="muted small" style={{ padding: '8px 0' }}>No scans yet. The first guest's result shows here.</p>}
+            <div className="scanlog">
               {scans.slice(0, 12).map((s) => (
-                <div key={s.at} className="row small">
-                  <span className={`pill ${s.code === 'admit' ? 'ok' : 'bad'}`}>{s.code === 'admit' ? 'admit' : s.title}</span>
-                  <span className="muted">{s.seat ? `seat ${s.seat}` : ''}</span>
-                  <span className="spacer" />
-                  <span className="mono xs muted">{s.paymentHash ? short(s.paymentHash, 4) : ''}</span>
-                  <span className="xs muted">{fmtTime(s.at)}</span>
-                  {!s.synced && <span className="xs" style={{ color: 'var(--warn)' }}>●</span>}
+                <div key={s.at} className="item">
+                  <span className={s.code === 'admit' ? 'mark-admit' : 'mark-refuse'} aria-hidden="true">
+                    <Icon name={s.code === 'admit' ? 'check' : 'x'} />
+                  </span>
+                  <span style={{ minWidth: 0 }}>
+                    <strong style={{ fontWeight: 600 }}>{s.code === 'admit' ? 'Admitted' : s.title}</strong>
+                    <span className="muted">{s.seat ? ` · seat ${s.seat}` : ''}</span>
+                  </span>
+                  <span className="row" style={{ gap: 8 }}>
+                    <span className="mono xs muted">{fmtTime(s.at)}</span>
+                    {!s.synced && <span className="pending-dot" title="not synced yet" />}
+                  </span>
                 </div>
               ))}
             </div>
-          )}
-          {door && (
-            <div className="note small" style={{ background: 'var(--ink-2)', color: 'var(--muted-dark)' }}>
-              Manifest: {door.manifest.seats.length} seats, {door.manifest.seats.reduce((a, s) => a + s.hashes.length, 0)} committed payment hashes, signed by
-              the organiser. Honest limit: two doors that are both offline can't see each other's scans, so each seat is assigned to one gate.
-              <div className="row" style={{ marginTop: 8 }}>
-                <button className="btn ghost small" onClick={unload}>
-                  Unload manifest
-                </button>
-              </div>
+          </section>
+        )}
+
+        {door && (
+          <div className="note small">
+            <strong>Manifest:</strong> {door.manifest.seats.length} seats, {door.manifest.seats.reduce((a, s) => a + s.hashes.length, 0)} committed payment
+            hashes, signed by the organiser. Honest limit: two doors that are both offline can't see each other's scans, so each seat is assigned to one gate.
+            <div className="row" style={{ marginTop: 10 }}>
+              <button className="btn ghost small" onClick={unload}>
+                Unload manifest
+              </button>
             </div>
-          )}
-        </div>
+          </div>
+        )}
       </div>
-    </div>
+    </main>
   );
 }
 
-function Scanner({ onResult, paused }: { onResult: (t: string) => void; paused: boolean }) {
+// The door trusts its own clock (codes are valid for 20 s), so it shows it.
+function Clock() {
+  const [now, setNow] = useState(Date.now());
+  useEffect(() => {
+    const iv = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(iv);
+  }, []);
+  return (
+    <span className="clock" title="This door's clock. Ticket codes are checked against it.">
+      {new Date(now).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })}
+    </span>
+  );
+}
+
+function Scanner({ onResult, paused, hint }: { onResult: (t: string) => void; paused: boolean; hint: string }) {
   const video = useRef<HTMLVideoElement>(null);
   const scanner = useRef<QrScanner | null>(null);
   const [state, setState] = useState<'idle' | 'on' | 'error'>('idle');
@@ -358,14 +419,33 @@ function Scanner({ onResult, paused }: { onResult: (t: string) => void; paused: 
   return (
     <div className="viewfinder">
       <video ref={video} muted playsInline />
+      {state === 'on' && (
+        <>
+          <div className="brackets" aria-hidden="true">
+            <i />
+            <i />
+            <i />
+            <i />
+          </div>
+          <div className="vf-hint">{hint}</div>
+        </>
+      )}
       {state !== 'on' && (
-        <div style={{ position: 'absolute', inset: 0, display: 'grid', placeItems: 'center', padding: 24, textAlign: 'center' }}>
-          <div className="stack" style={{ alignItems: 'center' }}>
-            <p className="muted small">{state === 'error' ? `Camera unavailable: ${why}` : 'Starting camera…'}</p>
+        <div className="vf-state">
+          <div>
+            <div className="glyph">
+              <Icon name="camera" />
+            </div>
+            <p style={{ fontWeight: 600, fontSize: 18 }}>{state === 'error' ? 'Camera unavailable' : 'Starting camera…'}</p>
             {state === 'error' && (
-              <button className="btn small ghost" onClick={start}>
-                Try again
-              </button>
+              <>
+                <p className="muted small" style={{ marginTop: 4, maxWidth: '32ch', marginInline: 'auto', overflowWrap: 'anywhere' }}>
+                  {why.replace(/\.+$/, '')}. Use “Paste a code or scan a photo” instead.
+                </p>
+                <button className="btn small ghost" style={{ marginTop: 14 }} onClick={start}>
+                  Try the camera again
+                </button>
+              </>
             )}
           </div>
         </div>
