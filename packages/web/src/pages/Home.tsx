@@ -79,6 +79,20 @@ export function Home() {
         </div>
       </section>
 
+      <section className="card tight stack">
+        <div className="label">Honest limits</div>
+        <ul className="small limits">
+          <li>Two doors that are both offline can't see each other's scans, so each seat is assigned to one gate and the other gate refuses it.</li>
+          <li>The organiser picks each seat's preimage when it creates the invoice, so the organiser could mint a ticket for itself. Buyers trust the organiser for that, as with any ticket seller.</li>
+          <li>
+            Offline scanning already exists (pretixSCAN and others). Doro's difference is that the ticket is the Fiber payment itself and is bound to a key on
+            the buyer's phone.
+          </li>
+          <li>The browser node in “Fiber wallet” has no watchtower. Keep small amounts in it and close the channel before clearing site data.</li>
+          <li>Testnet only. The door trusts its own clock: codes are valid for 20 s with 5 s of skew.</li>
+        </ul>
+      </section>
+
       {health && (
         <section className="card tight small">
           <div className="label">Live on CKB testnet</div>

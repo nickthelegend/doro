@@ -1,0 +1,5 @@
+{
+  "at": "2026-12-17T07:00:03.566Z",
+  "pass": false,
+  "error": "locator.waitFor: Target crashed \nCall log:\n  - waiting for getByText('s from pay to ticket') to be visible\n"
+}

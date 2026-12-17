@@ -1,0 +1,5 @@
+{
+  "at": "2026-12-17T06:59:51.561Z",
+  "pass": false,
+  "error": "locator.click: Timeout 30000ms exceeded.\nCall log:\n  - waiting for getByRole('button', { name: 'e2e browser 06-57-43 · seat 1' })\n"
+}

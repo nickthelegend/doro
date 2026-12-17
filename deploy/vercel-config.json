@@ -10,6 +10,7 @@
     { "src": "^/(sw\\.js|workbox-[^/]+\\.js|manifest\\.webmanifest|index\\.html)$", "headers": { "Cache-Control": "no-cache" }, "continue": true },
     { "src": "^/(.*)$", "headers": { "X-Content-Type-Options": "nosniff", "Referrer-Policy": "no-referrer", "Permissions-Policy": "camera=(self)" }, "continue": true },
     { "handle": "filesystem" },
+    { "src": "^/assets/.*$", "status": 404, "headers": { "Cache-Control": "no-store" } },
     { "src": "^/(.*)$", "dest": "/index.html" }
   ]
 }

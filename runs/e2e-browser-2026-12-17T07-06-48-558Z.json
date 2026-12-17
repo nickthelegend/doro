@@ -1,0 +1,28 @@
+{
+  "at": "2026-12-17T07:06:56.607Z",
+  "pass": true,
+  "web": "https://doro-fiber.vercel.app",
+  "api": "https://doro.201-18-198-162.sslip.io",
+  "event": "y3d47dhn",
+  "browserNode": {
+    "pubkey": "0250985b73c1f6c9188af910552f0cd78ba737875b835d0b3d7ac929eb3a140df3",
+    "channelId": "0x3e0d881d5881749e85c5735c18fcff0ef0c2f31cec1a9e3ae43ffcc5b6078b54",
+    "fundingTx": "0xf623f7ebd4756b04d2a1572fce2ab23884863cc1c4704717cb70ef04ba9fd54c",
+    "reused": true,
+    "setupMs": 0
+  },
+  "payment": {
+    "paymentHash": "0x8ed3d29137ff907ddb3a4879f258186a3e4e57d5b0fc5bb9aa0a5916466e5278",
+    "seat": 1,
+    "payerKind": "browser",
+    "feeCkb": 0.05,
+    "nodeSendToSuccessMs": 645,
+    "clickToTicketMs": 3944,
+    "route": "browser node → bottle (trampoline) → doro-organiser",
+    "preimageFromBrowserNodeMatchesHash": true
+  },
+  "door": {
+    "first": "admit",
+    "rescan": "already_used"
+  }
+}

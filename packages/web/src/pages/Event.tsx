@@ -137,12 +137,21 @@ export function EventPage() {
         proofSource: 'from your own Fiber node in this tab',
       });
       // tell the organiser the payer-side numbers, signed with the seat key
-      const ts = Date.now();
-      const sig = await signWith(t.buyerPub, receiptMessage(t.paymentHash, r.feeShannons, r.latencyMs, ts));
-      await api(`/api/tickets/${t.paymentHash}/receipt`, {
-        base: t.apiBase,
-        body: { feeShannons: r.feeShannons, latencyMs: r.latencyMs, ts, sig: toHex(sig), payerKind: 'browser' },
-      }).catch(() => undefined);
+      void (async () => {
+        for (let i = 0; i < 3; i++) {
+          const ts = Date.now();
+          const sig = await signWith(t.buyerPub, receiptMessage(t.paymentHash, r.feeShannons, r.latencyMs, ts));
+          const ok = await api(`/api/tickets/${t.paymentHash}/receipt`, {
+            base: t.apiBase,
+            body: { feeShannons: r.feeShannons, latencyMs: r.latencyMs, ts, sig: toHex(sig), payerKind: 'browser' },
+          }).then(
+            () => true,
+            () => false,
+          );
+          if (ok) return;
+          await new Promise((res) => setTimeout(res, 1500));
+        }
+      })();
     } catch (e) {
       setErr((e as Error).message);
     } finally {

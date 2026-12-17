@@ -8,6 +8,7 @@ import { bodyLimit } from 'hono/body-limit';
 import { HTTPException } from 'hono/http-exception';
 import { streamSSE } from 'hono/streaming';
 import { randomBytes } from 'node:crypto';
+import { setTimeout as sleep } from 'node:timers/promises';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import {
   fromHex,
@@ -552,7 +553,12 @@ app.post('/api/tickets/:hash/receipt', async (c) => {
   }
   if (!verifyBuyerSig(r.buyer_pub, receiptMessage(r.payment_hash, fee, latency, ts), sig)) bad('signature does not match the seat key', 403);
   const kind: PayerKind = b.payerKind === 'browser' ? 'browser' : 'external';
-  const inv = await org.getInvoice(r.payment_hash);
+  // the payer learns the preimage a moment before the last hop settles at the organiser node: give it a few seconds
+  let inv = await org.getInvoice(r.payment_hash);
+  for (let i = 0; i < 40 && (inv.status === 'Open' || inv.status === 'Received'); i++) {
+    await sleep(150);
+    inv = await org.getInvoice(r.payment_hash);
+  }
   if (inv.status !== 'Paid') bad(`organiser node reports the invoice as ${inv.status}, not Paid`, 409);
   markPaid(r.payment_hash, { payerKind: kind, fee, latencyMs: latency });
   return c.json({ ok: true });

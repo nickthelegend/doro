@@ -1,0 +1,51 @@
+{
+  "at": "2026-12-17T07:07:10.731Z",
+  "web": "https://doro-fiber.vercel.app",
+  "api": "https://doro.201-18-198-162.sslip.io",
+  "event": "uczeh26m",
+  "paymentHash": "0x235619f511943316f0229837e89939d1b4cad1bd08736197ac0e64c30b6f6a2a",
+  "fiberLatencyMs": 971,
+  "feeShannons": "500000",
+  "steps": [
+    {
+      "step": "door loads and verifies the signed manifest while online",
+      "ok": true,
+      "detail": "uczeh26m"
+    },
+    {
+      "step": "service worker controls /door",
+      "ok": true
+    },
+    {
+      "step": "with the network off, /door reloads from the service worker with the manifest",
+      "ok": true,
+      "detail": "navigator.onLine=false"
+    },
+    {
+      "step": "seat paid over Fiber after the door went offline",
+      "ok": true,
+      "detail": "0x235619f511943316f0229837e89939d1b4cad1bd08736197ac0e64c30b6f6a2a in 971 ms"
+    },
+    {
+      "step": "offline door admits the fresh ticket",
+      "ok": true,
+      "detail": "ADMIT Seat 1 · gate A Seat 1 · gate A · paid over Fiber."
+    },
+    {
+      "step": "offline door refuses the re-scan",
+      "ok": true,
+      "detail": "REFUSED Already used at 11:07 Seat 1 came in at 11:07 through gate A."
+    },
+    {
+      "step": "offline door refuses a 30 s old code (screenshot)",
+      "ok": true,
+      "detail": "REFUSED Code expired Signed 30 s ago (limit 20 s). A screenshot or a forwarded code?"
+    },
+    {
+      "step": "back online, sync uploads the used list; organiser sees it",
+      "ok": true,
+      "detail": "admitted 1, refused 2"
+    }
+  ],
+  "screenshots": "runs/door-offline-2026-12-17T07-07-06-681Z"
+}

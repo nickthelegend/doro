@@ -14,7 +14,8 @@
     "e2e": "tsx scripts/e2e.ts",
     "dev:web": "pnpm --filter @doro/web dev",
     "dev:api": "pnpm --filter @doro/api dev",
-    "door-offline": "tsx scripts/door-offline.ts"
+    "door-offline": "tsx scripts/door-offline.ts",
+    "e2e:browser": "tsx scripts/e2e-browser-node.ts"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",
