@@ -148,6 +148,8 @@ async function main() {
     const tmp = mkdtempSync(join(tmpdir(), 'doro-qr-'));
     const doorPage = await ctx.newPage();
     const photoVerdicts: string[] = [];
+    // a door phone from an earlier run may still hold unsynced scans for another event: it asks before replacing them
+    doorPage.on('dialog', (d) => void d.accept());
     try {
       await doorPage.goto(`${WEB}/door#load=${encodeURIComponent(API)}&e=${ev.event.id}&k=${health.organiserKey.pub}&t=${ev.doorToken}&g=A`);
       await doorPage.getByText('Manifest loaded and verified').waitFor({ timeout: 20_000 });
@@ -164,6 +166,8 @@ async function main() {
         photoVerdicts.push((await v.innerText()).replace(/\s+/g, ' '));
         await v.click();
       }
+      await doorPage.getByRole('button', { name: /^Sync/ }).click();
+      await doorPage.getByText(/Synced \d+ scans/).waitFor({ timeout: 10_000 });
     } finally {
       rmSync(tmp, { recursive: true, force: true }); // the PNGs hold a live ticket secret
       await doorPage.close();
@@ -171,6 +175,9 @@ async function main() {
     if (!photoVerdicts[0]?.startsWith('ADMIT')) throw new Error(`door PWA on a photo of the QR: ${photoVerdicts[0]}`);
     if (!/Already used/.test(photoVerdicts[1] ?? '')) throw new Error(`door PWA on the second photo: ${photoVerdicts[1]}`);
     log('door PWA from a photo of the screen:', photoVerdicts.join(' | '));
+    const doorLog = await api<{ admitted: number; refused: number }>(`/api/events/${ev.event.id}/door-log`);
+    if (doorLog.admitted !== 1 || doorLog.refused !== 1) throw new Error(`door log after sync: ${doorLog.admitted} admitted, ${doorLog.refused} refused`);
+    log('door synced: organiser sees 1 admitted, 1 refused');
 
     const out = {
       at: new Date().toISOString(),

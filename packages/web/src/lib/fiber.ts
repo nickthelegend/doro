@@ -230,24 +230,41 @@ export async function payInvoiceWithBrowserNode(invoice: string, step: (s: strin
     const parsed = (await f.parseInvoice({ invoice })) as unknown as { invoice: { data: { payment_hash: string } } };
     const hash = parsed.invoice.data.payment_hash as `0x${string}`;
     step('Paying over Fiber from your node…');
-    const t0 = performance.now();
+    let t0 = performance.now();
     let via: BrowserPayResult['via'] = 'graph';
     type P = { payment_hash: string; status: string; fee: string; failed_error?: string; payment_preimage?: string | null };
+    const send = async (): Promise<P> => {
+      try {
+        return (await f.sendPayment({ invoice })) as P;
+      } catch (e) {
+        const msg = String((e as Error)?.message ?? e);
+        if (/already exists/i.test(msg)) {
+          // a payment for this invoice was started earlier (e.g. before a reload): follow it instead
+          return (await f.getPayment({ payment_hash: hash })) as P;
+        }
+        if (/outbound liquidity/i.test(msg)) throw e;
+        if (/route|path/i.test(msg)) {
+          // A fresh browser node is still syncing the gossip graph and may not know the organiser's channel yet.
+          // Fiber's answer for light nodes: trampoline routing. bottle advertises TRAMPOLINE_ROUTING and finds the rest of the path.
+          step('Your node does not see the organiser in its graph yet; paying through bottle as a trampoline…');
+          via = 'trampoline';
+          return (await f.sendPayment({ invoice, trampoline_hops: [BOTTLE_PUB], max_fee_rate: '0xa', max_fee_amount: '0x4c4b40' } as never)) as P;
+        }
+        throw e;
+      }
+    };
     let p: P;
-    try {
-      p = (await f.sendPayment({ invoice })) as P;
-    } catch (e) {
-      const msg = String((e as Error)?.message ?? e);
-      if (/already exists/i.test(msg)) {
-        // a payment for this invoice was started earlier (e.g. before a reload): follow it instead
-        p = (await f.getPayment({ payment_hash: hash })) as P;
-      } else if (/route|path/i.test(msg)) {
-        // A fresh browser node is still syncing the gossip graph and may not know the organiser's channel yet.
-        // Fiber's answer for light nodes: trampoline routing. bottle advertises TRAMPOLINE_ROUTING and finds the rest of the path.
-        step('Your node does not see the organiser in its graph yet; paying through bottle as a trampoline…');
-        via = 'trampoline';
-        p = (await f.sendPayment({ invoice, trampoline_hops: [BOTTLE_PUB], max_fee_rate: '0xa', max_fee_amount: '0x4c4b40' } as never)) as P;
-      } else throw e;
+    for (let i = 0; ; i++) {
+      try {
+        t0 = performance.now(); // latency = this node's send → Success, not the reconnect wait
+        p = await send();
+        break;
+      } catch (e) {
+        // right after the node starts, the channel is re-established with bottle and reports 0 outbound for a few seconds
+        if (!/max outbound liquidity 0 /i.test(String((e as Error)?.message ?? e)) || i >= 20) throw e;
+        if (i === 0) step('Your channel to bottle is reconnecting…');
+        await sleep(1500);
+      }
     }
     const deadline = Date.now() + 60_000;
     while (p.status !== 'Success' && p.status !== 'Failed' && Date.now() < deadline) {

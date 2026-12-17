@@ -1,0 +1,101 @@
+# Testing Doro
+
+Every result below comes from a real run on CKB testnet against the hosted stack: https://doro-fiber.vercel.app and https://doro.201-18-198-162.sslip.io. The raw output of each run is in `runs/`. Nothing in these tests mocks Fiber. If a node, route or signature check fails, the test fails and prints the node's error.
+
+## What each test proves
+
+| Command | What it does | Proves |
+| --- | --- | --- |
+| `pnpm test` | Unit tests for `packages/core` (node:test). | The manifest is pinned to the organiser key and refused if tampered with. Every door decision code is covered: admit, not_doro, wrong_event, unknown_ticket, not_paid, forged, wrong_gate, not_your_ticket, expired, clock_ahead, already_used, seat_used. |
+| `pnpm e2e` (`scripts/e2e.ts`) | Creates an event (3 seats, 5 CKB, gates A and B). Fetches the signed manifest and verifies it against the organiser key from `/api/health`. Makes a WebCrypto buyer key and reserves a seat, then verifies the organiser's binding signature. Pays through the demo buyer node → bottle → organiser and checks `sha256(preimage) == payment hash`. Reserves a second seat and leaves it unpaid. Runs six door decisions. Uploads the scans with door sync. | The whole server-side path on real Fiber. Six door cases: unpaid → `not_paid`, 25 s-old screenshot → `expired`, code re-signed by another phone → `not_your_ticket`, other gate → `wrong_gate`, valid → `admit`, re-scan → `already_used`. |
+| `pnpm e2e:browser` (`scripts/e2e-browser-node.ts`) | In headless Chromium: sets up a Fiber node in `/wallet` (first run only: faucet + channel). Buys a seat on `/e/<id>` with "My browser node" and reads the ticket QR on `/t`. Checks it with the door verifier. Opens the door PWA in a second tab and scans a picture of the on-screen QR with "Scan a photo". | The WASM node pays over Fiber, and the preimage comes from that node's own `get_payment`. The organiser sees the seat paid with payer = browser. The QR the app renders decodes with the door's QR library. The door PWA admits once and refuses the second scan. |
+| `pnpm door-offline` (`scripts/door-offline.ts`) | In headless Chromium: loads `/door` from the load link and checks the manifest is verified. Cuts the network with `context.setOffline(true)` and reloads. A seat is then bought over Fiber, after the door went offline. The offline door checks the fresh code, a re-scan and a 30 s-old code. Then the network comes back and the door syncs. | The service worker serves the door with no network, and the manifest and used list survive the reload. A ticket sold after the door went offline is admitted, because its hash was pre-committed. Re-scan → `Already used`, stale → `Code expired`. After sync the organiser sees 1 admitted, 2 refused. |
+
+## Results
+
+### `pnpm e2e`: 8 of 8 passed
+
+The runs at 06:40:38 and 06:40:41 passed back to back, and so did 07:07:02 and 07:07:04. All payments were 5 CKB, routed doro-demo-buyer → bottle → doro-organiser, with a fee of 500000 shannons (0.005 CKB).
+
+| Run (UTC, Dec 17) | Payment hash | Node send → Success | API pay round trip | Reserve → ticket |
+| --- | --- | --- | --- | --- |
+| 05:46:07 | `0x6360a554043f1ff1ab78517bd567f6a851fd9a60f40e93a53d70313a70a3a88c` | 946 ms | 995 ms | 1053 ms |
+| 06:40:38 | `0x4d2717fd0359ebb88dd3c8e88106876688e21ae38cd90a14af727309dacaaa3c` | 1056 ms | 1120 ms | 1190 ms |
+| 06:40:41 | `0x9cc0ef80b976e67655e57a31dacfeeea5e475dcc22f3ca6e6b75223741d56521` | 1075 ms | 1129 ms | 1304 ms |
+| 06:45:21 | `0x99b7cb84647ae8d62410f7b4f5950a71354c1239bc4d6ff3c013892a2ca06fe4` | 980 ms | 1033 ms | 1097 ms |
+| 07:07:02 | `0x1af1b560bdf0e3341a3e21d9fecb80a89f4f83343ccb75cbc20291d2fecee6a6` | 961 ms | 1014 ms | 1076 ms |
+| 07:07:04 | `0x099bb5ecc3a23bc22c7fff2c5953262bcc53a6b871727bfbf59b27314672da26` | 953 ms | 1005 ms | 1075 ms |
+| 07:08:14 | see `runs/e2e-2026-12-17T07-08-14-111Z.json` | 969 ms | 1020 ms | n/a |
+
+Each door decision took between 0.3 and 6 ms on a laptop. Door sync stored 6 scans each time: 1 admitted, 5 refused.
+
+### `pnpm e2e:browser`
+
+BROWSER_RESULTS
+
+### `pnpm door-offline`: 2 of 2 passed
+
+| Run | Event | Payment hash (bought after the door went offline) | Fiber |
+| --- | --- | --- | --- |
+| 06:54:11 | `37sb6y4a` | `0xb7f6e5bfa320be62db233b2073d1f2706e94e21687f0125fd19f630f9b32572b` | 975 ms |
+| 07:07:06 | see run file | `0x235619f511943316f0229837e89939d1b4cad1bd08736197ac0e64c30b6f6a2a` | 971 ms |
+
+Screenshots of each step are in `runs/door-offline-<ts>/`:
+
+1. loaded online
+2. reloaded offline
+3. ADMIT
+4. Already used
+5. Code expired
+6. Synced
+
+### Manual run in a real browser (hosted app, Dec 17)
+
+This was done in a Chromium browser pane against the production URLs.
+
+1. **Organiser.** `/o` → created "Builders Night" (10 seats, 5 CKB, gates A and B): event `auuxbyu9`. The dashboard connected to the live SSE feed and showed 143 CKB of inbound room.
+2. **Door.** Opened the "Load scanner" link → "10 seats, 30 committed payment hashes", manifest verified.
+3. **Demo wallet.** Seat 1, gate A, paid with the demo wallet. The page showed "0.95 s from pay to ticket" and a route fee of 0.005 CKB. Payment `0x7ea93a58…bbccd2d4`.
+4. **Ticket.** `/t` showed the rotating QR (a 336-character code), re-signed every 10 s.
+5. **Door decisions.** Pasted the ticket code at the door → **ADMIT** "Seat 1 · gate A". Pasted it again → **REFUSED** "Already used at 10:39". After waiting → **REFUSED** "Code expired, signed 24 s ago".
+6. **Sync.** "Synced 3 scans. The organiser now sees 1 admitted, 2 refused".
+7. **Service worker.** The precache held 26 entries (app shell, JS/CSS, the qr-scanner worker, fonts). The 16.7 MB browser-node chunk is correctly left out.
+8. **Browser node setup** (`/wallet`):
+   - Node started in 2.1 s.
+   - Connected to bottle over WSS.
+   - Faucet claim → 10,000 CKB on chain 23 s later.
+   - `open_channel` 600 CKB → ChannelReady 68 s later; funding tx `0xcbe78ebc…bc831ef`.
+   - Setup took 140 s in all.
+9. **Browser-node payments.**
+   - The first try failed with `no path found`, because the new node's gossip graph had 497 channels but not the organiser's. That led to the trampoline fallback (see below).
+   - After the fix, seat 3 paid in 1466 ms: `0x719eb9f3…3f3e030130`.
+   - Seat 4 paid in 948 ms ("0.95 s from pay to ticket"): `0x8deb3c1e…4c125d2d9d`.
+   - Seat 3's ticket was admitted at the door.
+10. **Rebalance.** Once the organiser's inbound dropped below 60 CKB, the API keysent 100 CKB back to the demo buyer through bottle. Payment `0x4fb5d8ebba982fb97b2e90e86f9dd33034b289b06a24b5363eeac36fbbc7f7a8`. The organiser's channel went from 587 out / 63 in to 492 out / 158 in.
+
+### VPS probe (before the API existed)
+
+`deploy/vps/tools/probe.py` made a sha256-preimage invoice on the organiser node and paid it from the demo buyer through bottle. It reached Success in 987 ms, and the preimage matched. Payment hash `0x9e6001e42dba92c8eb2cb99a7daf1066d2a5cb449893baefa189cec7fa8f2954`.
+
+### Header checks (curl)
+
+- COOP `same-origin` and COEP `require-corp` are present on `/e/<id>` and `/wallet` only. They are absent on `/`, `/door` and `/t`, so the camera and the service worker work as normal there.
+- `sw.js`, the workbox files, the manifest and `index.html` are served `no-cache`. `/assets/*` is immutable.
+- A missing `/assets/*` file returns 404 `no-store`, never the SPA's HTML.
+
+## Bugs the tests found (and the fixes)
+
+| Found by | Symptom | Cause | Fix |
+| --- | --- | --- | --- |
+| Manual browser-node payment | `PathFind error: no path found` | A fresh WASM node's gossip graph didn't yet contain the organiser's channel. | Invoices now set `allow_trampoline_routing`. On a route error the browser node retries with `trampoline_hops: [bottle]`. |
+| `e2e:browser` | The organiser sometimes saw the seat paid with no payer | The payer learns the preimage a moment before the organiser's invoice turns Paid, so the receipt got a 409. | `/receipt` now waits up to 6 s for Paid, and the tab retries the receipt. |
+| `e2e:browser` | "Expected a JavaScript module, got text/html" after a redeploy | A request for a new asset hit the old deployment, got the SPA fallback HTML with an immutable cache header, and the browser cached it. | Missing `/assets/*` now returns 404 `no-store`. `deploy-web.sh` warms the browser-node chunk on the edge. |
+| `e2e:browser` | `max outbound liquidity 0` right after the node starts | The channel to bottle reports ChannelReady before it has re-established with the peer. | The pay step retries every 1.5 s, for up to 30 s, while outbound is 0. The latency shown only counts the successful send. |
+| `e2e:browser` | The script couldn't find the ticket picker | The picker only shows when a phone holds more than one ticket. | The script now handles both cases. |
+| Manual door test | Ghost buttons were unreadable on the dark door screen | A contrast bug. | Fixed in `tokens.css`. |
+
+## Not covered by automation
+
+- **The live camera.** The headless browser and the browser pane have no camera. The door's camera path uses the same `qr-scanner` library as "Scan a photo", and `e2e:browser` covers that path with a picture of the real on-screen QR. A real phone camera at a real door is part of the film.
+- **Two door phones at two gates.** That case is covered by unit tests (`wrong_gate`, `seat_used`), not by two devices.
+- **Mainnet.** Doro is testnet only.

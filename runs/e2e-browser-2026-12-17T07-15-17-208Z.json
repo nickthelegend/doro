@@ -1,0 +1,5 @@
+{
+  "at": "2026-12-17T07:16:19.740Z",
+  "pass": false,
+  "error": "locator.waitFor: Timeout 20000ms exceeded.\nCall log:\n  - waiting for getByText('Manifest loaded and verified') to be visible\n"
+}
