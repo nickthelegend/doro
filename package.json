@@ -15,5 +15,9 @@
     "dev:web": "pnpm --filter @doro/web dev",
     "dev:api": "pnpm --filter @doro/api dev"
   },
-  "devDependencies": {}
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "tsx": "^4.23.16",
+    "typescript": "^7.0.2"
+  }
 }

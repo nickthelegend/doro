@@ -1,0 +1,25 @@
+{
+  "name": "@doro/api",
+  "version": "0.1.0",
+  "private": true,
+  "license": "MIT",
+  "author": "Nivesh Gajengi",
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch src/server.ts",
+    "build": "esbuild src/server.ts --bundle --platform=node --format=esm --target=node22 --outfile=dist/server.mjs --banner:js=\"import{createRequire as __cr}from'node:module';const require=__cr(import.meta.url);\"",
+    "typecheck": "tsc -p .",
+    "start": "node dist/server.mjs"
+  },
+  "dependencies": {
+    "@doro/core": "workspace:*",
+    "@hono/node-server": "^2.1.13",
+    "hono": "^5.0.3"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "esbuild": "^0.28.2",
+    "tsx": "^4.23.16",
+    "typescript": "^7.0.2"
+  }
+}

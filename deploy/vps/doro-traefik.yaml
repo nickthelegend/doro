@@ -1,0 +1,30 @@
+# Coolify Traefik file provider: /data/coolify/proxy/dynamic/doro.yaml
+# doro-api runs natively (systemd hk-doro-api) on the coolify bridge gateway 10.0.1.1:8795 so it can
+# reach the fnn RPCs on 127.0.0.1. The fnn RPC ports are never routed.
+http:
+  routers:
+    hk-doro:
+      rule: "Host(`doro.201-18-198-162.sslip.io`) && PathPrefix(`/api`)"
+      entryPoints: [https]
+      tls: {certResolver: letsencrypt}
+      service: hk-doro
+    hk-doro-root:
+      rule: "Host(`doro.201-18-198-162.sslip.io`) && Path(`/`)"
+      entryPoints: [https]
+      tls: {certResolver: letsencrypt}
+      service: hk-doro
+    hk-doro-http:
+      rule: "Host(`doro.201-18-198-162.sslip.io`)"
+      entryPoints: [http]
+      middlewares: [hk-doro-https]
+      service: hk-doro
+  middlewares:
+    hk-doro-https:
+      redirectScheme: {scheme: https}
+  services:
+    hk-doro:
+      loadBalancer:
+        servers:
+          - url: "http://10.0.1.1:8795"
+        responseForwarding:
+          flushInterval: "-1"
