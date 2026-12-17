@@ -1,0 +1,5 @@
+{
+  "at": "2026-12-17T07:11:02.464Z",
+  "pass": false,
+  "error": "browser node payment: ErrorObject { code: ServerError(-32000), message: \"Send payment error: Failed to build route, Insufficient balance: max outbound liquidity 0 is insufficient, required amount: 500000000\", data: None }"
+}

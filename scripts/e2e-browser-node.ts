@@ -1,13 +1,14 @@
 // The browser-node path end to end, in a real (headless) Chromium against the hosted app:
 // a Fiber node (fnn 0.10.1, WASM) in the tab → faucet → its own channel to bottle → buys a seat →
-// the preimage comes from that node's get_payment → the ticket QR → the door verifier admits it once.
+// the preimage comes from that node's get_payment → the ticket QR → the door verifier admits it once →
+// the door PWA (in a second tab) decodes a photo of the QR on screen with its QR library: ADMIT, then already used.
 //
 // The node lives in a persistent browser profile (.e2e-profile/, gitignored), so the ~2.5 min setup
 // (faucet + channel) happens on the first run only; later runs reuse the same node and channel.
 //
 //   pnpm e2e:browser
-import { existsSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs';
-import { homedir } from 'node:os';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { homedir, tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium, type Page } from 'playwright-core';
@@ -75,7 +76,7 @@ async function ensureNode(page: Page) {
 
 async function main() {
   const health = await api<{ organiserKey: { pub: string } }>('/api/health');
-  const ev = await api<{ event: { id: string; name: string; gates: string[] } }>('/api/events', {
+  const ev = await api<{ event: { id: string; name: string; gates: string[] }; doorToken: string }>('/api/events', {
     name: `e2e browser ${stamp.slice(11, 19)}`,
     date: new Date(Date.now() + 7200_000).toISOString(),
     venue: 'a browser tab',
@@ -141,7 +142,35 @@ async function main() {
     used.push({ paymentHash: d1.paymentHash!, seat: d1.seat!, gate: 'A', at: Date.now() });
     const d2 = verifyAtDoor({ manifest, gate: 'A', qr, now: Date.now(), used });
     if (d2.code !== 'already_used') throw new Error(`re-scan gave ${d2.code}`);
-    log('door: admit, then re-scan refused (already_used)');
+    log('door verifier: admit, then re-scan refused (already_used)');
+
+    // the door PWA itself, decoding a picture of the ticket on screen ("Scan a photo", same qr-scanner as the camera path)
+    const tmp = mkdtempSync(join(tmpdir(), 'doro-qr-'));
+    const doorPage = await ctx.newPage();
+    const photoVerdicts: string[] = [];
+    try {
+      await doorPage.goto(`${WEB}/door#load=${encodeURIComponent(API)}&e=${ev.event.id}&k=${health.organiserKey.pub}&t=${ev.doorToken}&g=A`);
+      await doorPage.getByText('Manifest loaded and verified').waitFor({ timeout: 20_000 });
+      for (const name of ['first', 'again']) {
+        await page.bringToFront();
+        const png = join(tmp, `${name}.png`);
+        await page.locator('.ticket .qr').first().screenshot({ path: png });
+        await doorPage.bringToFront();
+        const details = doorPage.locator('details');
+        if (!(await details.evaluate((d) => (d as HTMLDetailsElement).open))) await doorPage.locator('details summary').click();
+        await doorPage.locator('input[type=file]').setInputFiles(png);
+        const v = doorPage.locator('.verdict');
+        await v.waitFor({ timeout: 10_000 });
+        photoVerdicts.push((await v.innerText()).replace(/\s+/g, ' '));
+        await v.click();
+      }
+    } finally {
+      rmSync(tmp, { recursive: true, force: true }); // the PNGs hold a live ticket secret
+      await doorPage.close();
+    }
+    if (!photoVerdicts[0]?.startsWith('ADMIT')) throw new Error(`door PWA on a photo of the QR: ${photoVerdicts[0]}`);
+    if (!/Already used/.test(photoVerdicts[1] ?? '')) throw new Error(`door PWA on the second photo: ${photoVerdicts[1]}`);
+    log('door PWA from a photo of the screen:', photoVerdicts.join(' | '));
 
     const out = {
       at: new Date().toISOString(),
@@ -160,7 +189,7 @@ async function main() {
         route: /trampoline/.test(card) ? 'browser node → bottle (trampoline) → doro-organiser' : 'browser node → bottle → doro-organiser',
         preimageFromBrowserNodeMatchesHash: true,
       },
-      door: { first: d1.code, rescan: d2.code },
+      door: { first: d1.code, rescan: d2.code, pwaPhotoScan: photoVerdicts },
     };
     const file = join(root, 'runs', `e2e-browser-${stamp}.json`);
     writeFileSync(file, JSON.stringify(out, null, 2) + '\n');
