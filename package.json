@@ -1,0 +1,19 @@
+{
+  "name": "doro",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Doro: your ticket is the payment. Fiber Network ticketing with an offline door.",
+  "license": "MIT",
+  "author": "Nivesh Gajengi",
+  "type": "module",
+  "packageManager": "pnpm@10.29.2",
+  "scripts": {
+    "build": "pnpm -r build",
+    "typecheck": "pnpm -r typecheck",
+    "test": "pnpm --filter @doro/core test",
+    "e2e": "tsx scripts/e2e.ts",
+    "dev:web": "pnpm --filter @doro/web dev",
+    "dev:api": "pnpm --filter @doro/api dev"
+  },
+  "devDependencies": {}
+}
