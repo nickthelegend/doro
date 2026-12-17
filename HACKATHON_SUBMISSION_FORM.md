@@ -97,7 +97,7 @@ TBD
 **Measured on testnet**
 
 - Demo buyer node: payer node send → Success in about 0.95–1.08 s over 7 e2e runs. Fee 0.005 CKB on a 5 CKB seat.
-- Browser node (WASM): send → Success in about 0.62–0.72 s by trampoline.
+- Browser node (WASM): send → Success in 0.6–0.8 s by trampoline over 8 payments, once 2.0 s. Fee 0.05 CKB.
 - Door decisions: under 7 ms each.
 
 **What is fully working:** everything above, on CKB testnet, tested by scripts that run against the hosted app (see `TESTING.md`):
